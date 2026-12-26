@@ -109,13 +109,13 @@
     </div>
   </div>
 
-  <!-- Modal Vue globale « Mes réservations » -->
+  <!-- Modal Vue globale « Mes réservations » (avec mode « À deux ») -->
   <div id="myReservationsModal" class="fixed inset-0 bg-slate-900/80 dark:bg-black/85 flex items-center justify-center z-50 p-4 hidden backdrop-blur-sm">
     <div class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 p-6 rounded-2xl shadow-2xl max-w-lg w-full relative z-10 max-h-[85vh] flex flex-col">
-      <div class="flex justify-between items-center mb-3 border-b border-slate-200 dark:border-slate-800 pb-2 shrink-0">
+      <div class="flex justify-between items-start mb-3 border-b border-slate-200 dark:border-slate-800 pb-2 shrink-0">
         <div>
           <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">🛍️ Mes réservations</h3>
-          <p id="myReservationsSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Récapitulatif sur toutes les listes actives</p>
+          <div id="myReservationsSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Récapitulatif sur toutes les listes actives</div>
         </div>
         <button type="button" onclick="closeMyReservationsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold text-lg cursor-pointer">✕</button>
       </div>
@@ -675,6 +675,7 @@
     let adminNotifications = [];
     let urlRequestedListId = null;
     let draggedListId = null;
+    let showHouseholdReservations = true;
 
     function getSavedGuestName() {
       return (localStorage.getItem('guest_buyer_name') || '').trim();
@@ -1212,7 +1213,26 @@
       if (!isQuickAdd) loadProducts();
     }
 
-    // --- Vue globale « Mes réservations » ---
+    // --- Vue globale « Mes réservations » (avec mode « À deux ») ---
+    function toggleHouseholdReservations(mode) {
+      showHouseholdReservations = mode;
+      openMyReservationsModal();
+    }
+
+    function getHouseholdMemberIds() {
+      const ids = new Set();
+      if (!currentUser) return ids;
+      ids.add(currentUser.id);
+      allLists.forEach(l => {
+        const coOwners = Array.isArray(l.co_owner_ids) ? l.co_owner_ids : [];
+        if (coOwners.length > 0 && isOwnerOf(l)) {
+          if (l.owner_id) ids.add(l.owner_id);
+          coOwners.forEach(id => ids.add(id));
+        }
+      });
+      return ids;
+    }
+
     async function openMyReservationsModal() {
       if (!supabaseClient) return;
       const modal = document.getElementById('myReservationsModal');
@@ -1221,11 +1241,27 @@
       const subtitleEl = document.getElementById('myReservationsSubtitle');
       modal.classList.remove('hidden');
 
+      const householdIds = getHouseholdMemberIds();
+      const hasPartner = householdIds.size > 1;
       const myName = (currentProfile?.display_name || getSavedGuestName() || '').trim();
       const myNameLower = myName.toLowerCase();
-      subtitleEl.innerText = myName
-        ? `Réservations de ${myName} sur toutes les listes actives`
-        : 'Connectez-vous ou réservez un cadeau pour retrouver vos achats ici';
+
+      const toggleHtml = hasPartner ? `
+        <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 mt-2 text-[11px] font-bold">
+          <button type="button" onclick="toggleHouseholdReservations(true)"
+            class="px-2.5 py-1 rounded-md cursor-pointer transition ${showHouseholdReservations ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500'}">
+            👥 À deux
+          </button>
+          <button type="button" onclick="toggleHouseholdReservations(false)"
+            class="px-2.5 py-1 rounded-md cursor-pointer transition ${!showHouseholdReservations ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-500'}">
+            👤 Moi uniquement
+          </button>
+        </div>
+      ` : '';
+
+      subtitleEl.innerHTML = (hasPartner && showHouseholdReservations)
+        ? `Réservations du foyer sur toutes les listes actives<br>${toggleHtml}`
+        : (myName ? `Réservations de ${myName} sur toutes les listes actives<br>${toggleHtml}` : 'Connectez-vous ou réservez un cadeau pour retrouver vos achats ici');
 
       if (!currentUser && !myNameLower) {
         listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-8 italic">Aucune réservation enregistrée sur cet appareil pour le moment.</p>';
@@ -1246,16 +1282,30 @@
         .select('id, title, price, image_url, list_id, bought_by_list')
         .in('list_id', activeListIds);
 
+      const allowedNames = new Set();
+      if (myNameLower) allowedNames.add(myNameLower);
+      if (showHouseholdReservations && hasPartner) {
+        householdIds.forEach(id => {
+          const n = (profilesMap[id] || '').trim().toLowerCase();
+          if (n) allowedNames.add(n);
+        });
+      }
+
       const mine = [];
       (products || []).forEach(p => {
         const listObj = allLists.find(l => l.id === p.list_id);
         (Array.isArray(p.bought_by_list) ? p.bought_by_list : []).forEach((b, idx) => {
-          const matchUser = currentUser && b.user_id && b.user_id === currentUser.id;
-          const matchName = !b.user_id && myNameLower && (b.name || '').trim().toLowerCase() === myNameLower;
+          const matchUser = currentUser && b.user_id && (
+            showHouseholdReservations && hasPartner
+              ? householdIds.has(b.user_id)
+              : b.user_id === currentUser.id
+          );
+          const matchName = !b.user_id && allowedNames.has((b.name || '').trim().toLowerCase());
           if (matchUser || matchName) {
             mine.push({
               productId: p.id,
               buyerIndex: idx,
+              buyerName: b.name || profilesMap[b.user_id] || 'Proche',
               title: p.title,
               price: p.price,
               image: p.image_url || 'https://via.placeholder.com/100',
@@ -1268,7 +1318,7 @@
       });
 
       if (mine.length === 0) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-8 italic">Vous n\'avez encore rien réservé.</p>';
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-8 italic">Aucune réservation pour le moment.</p>';
         footerEl.innerHTML = '';
         return;
       }
@@ -1286,6 +1336,7 @@
             <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeAttr(cleanTitle(item.title, 55))}</p>
             <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] text-slate-500 dark:text-slate-400">
               <button type="button" onclick="closeMyReservationsModal(); selectList(${item.listId});" class="bg-slate-100 dark:bg-slate-800 hover:text-indigo-500 px-1.5 py-0.5 rounded cursor-pointer">🎁 ${escapeAttr(item.listName)}</button>
+              ${showHouseholdReservations && hasPartner ? `<span class="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 px-1.5 py-0.5 rounded font-semibold">👤 ${escapeAttr(item.buyerName)}</span>` : ''}
               <span>• ${item.qty} ex.</span>
               <span>• <strong>${cleanPrice(item.price)}</strong></span>
             </div>
