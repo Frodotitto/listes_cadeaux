@@ -1194,13 +1194,19 @@
                 <div class="text-center text-xs text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 font-medium py-2 rounded-lg border border-indigo-100 dark:border-indigo-900">
                   🔒 Statut masqué pour garder la surprise !
                 </div>
-              ` : totalBought > 0 ? `
-                <div class="text-center text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 font-bold py-2 rounded-lg border border-emerald-200 dark:border-emerald-800 flex flex-col gap-1 px-2">
-                  <span>✓ ${buyersDetail}</span>
-                  <button type="button" onclick="cancelBought(${product.id}, true)" class="text-[10px] text-red-500 hover:underline font-normal cursor-pointer">Gérer / Annuler</button>
-                </div>
               ` : `
-                <div class="text-center text-xs text-slate-500 bg-slate-100 dark:bg-slate-800 py-2 rounded-lg">Disponible (${requested})</div>
+                <div class="flex flex-col gap-2">
+                  ${totalBought > 0 ? `
+                    <div class="text-center text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 font-bold py-2 rounded-lg border border-emerald-200 dark:border-emerald-800 flex flex-col gap-1 px-2">
+                      <span>✓ ${buyersDetail}</span>
+                      <button type="button" onclick="cancelBought(${product.id}, true)" class="text-[10px] text-red-500 hover:underline font-normal cursor-pointer">Gérer / Annuler</button>
+                    </div>
+                  ` : ''}
+                  ${!isFullyBought ? `
+                    ${totalBought > 0 ? `<div class="text-xs text-slate-600 dark:text-slate-400 font-medium px-1">Encore ${remaining} disponible(s) sur ${requested}</div>` : ''}
+                    <button type="button" onclick="markAsBought(${product.id}, ${remaining})" class="w-full bg-emerald-600 text-white text-xs font-bold py-2 rounded-lg hover:bg-emerald-700 cursor-pointer">Je m'en occupe</button>
+                  ` : ''}
+                </div>
               `
             ) : isFullyBought ? `
               <div class="flex flex-col gap-1">
@@ -1390,6 +1396,7 @@
       const items = [];
       (products || []).forEach(p => {
         (Array.isArray(p.bought_by_list) ? p.bought_by_list : []).forEach((b, idx) => {
+          if (b.user_id && b.user_id === currentUser.id) return;
           items.push({
             productId: p.id, buyerIndex: idx, productTitle: p.title,
             productImage: p.image_url || 'https://via.placeholder.com/100',
