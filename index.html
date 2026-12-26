@@ -35,7 +35,6 @@
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Connectez-vous pour gérer vos listes, ou accédez en invité pour offrir un cadeau.</p>
       </div>
 
-      <!-- Onglets Connexion / Inscription -->
       <div class="flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 mb-4 text-xs font-bold">
         <button type="button" id="tabLoginBtn" onclick="switchAuthTab('login')" class="flex-1 py-2 rounded-lg bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm cursor-pointer transition">Connexion</button>
         <button type="button" id="tabSignupBtn" onclick="switchAuthTab('signup')" class="flex-1 py-2 rounded-lg text-slate-500 dark:text-slate-400 cursor-pointer transition">Créer un compte</button>
@@ -99,7 +98,7 @@
     </div>
   </div>
 
-  <!-- Modal de réinitialisation de mot de passe (après clic sur lien email) -->
+  <!-- Modal de réinitialisation de mot de passe -->
   <div id="resetPasswordModal" class="fixed inset-0 bg-slate-900/80 dark:bg-black/85 flex items-center justify-center z-50 p-4 hidden backdrop-blur-sm">
     <div class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 p-6 rounded-2xl shadow-2xl max-w-sm w-full relative z-10">
       <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2">🔑 Nouveau mot de passe</h3>
@@ -126,6 +125,26 @@
       <div class="flex gap-2 justify-end">
         <button type="button" onclick="closeProfileModal()" class="px-4 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-lg text-sm cursor-pointer">Annuler</button>
         <button type="button" onclick="saveProfileName()" class="px-4 py-2 bg-indigo-600 text-white font-bold rounded-lg text-sm hover:bg-indigo-700 cursor-pointer">💾 Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Copier / Déplacer un article -->
+  <div id="moveModal" class="fixed inset-0 bg-slate-900/80 dark:bg-black/85 flex items-center justify-center z-50 p-4 hidden backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 p-6 rounded-2xl shadow-2xl max-w-sm w-full relative z-10">
+      <div class="flex justify-between items-center mb-4 border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">⇄ Copier / Déplacer</h3>
+        <button type="button" onclick="closeMoveModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold text-lg cursor-pointer">✕</button>
+      </div>
+      <input type="hidden" id="moveProductId">
+      <p id="moveProductTitle" class="text-xs text-slate-500 dark:text-slate-400 mb-3 line-clamp-2"></p>
+      <div class="mb-5">
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Liste de destination :</label>
+        <select id="moveTargetListSelect" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm outline-none"></select>
+      </div>
+      <div class="flex gap-2 justify-end">
+        <button type="button" onclick="executeMoveProduct(false)" class="px-3.5 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold rounded-lg text-xs hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer">📋 Dupliquer</button>
+        <button type="button" onclick="executeMoveProduct(true)" class="px-3.5 py-2 bg-indigo-600 text-white font-bold rounded-lg text-xs hover:bg-indigo-700 cursor-pointer">⇄ Déplacer</button>
       </div>
     </div>
   </div>
@@ -207,7 +226,7 @@
 
   <!-- Modal de modification d'un article -->
   <div id="editModal" class="fixed inset-0 bg-slate-900/80 dark:bg-black/85 flex items-center justify-center z-50 p-4 hidden backdrop-blur-sm">
-    <div class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 p-6 rounded-2xl shadow-2xl max-w-lg w-full relative z-10">
+    <div class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 p-6 rounded-2xl shadow-2xl max-w-lg w-full relative z-10 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-4 border-b border-slate-200 dark:border-slate-800 pb-2">
         <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">✏️ Modifier l'article</h3>
         <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold text-lg cursor-pointer">✕</button>
@@ -231,10 +250,23 @@
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Quantité souhaitée :</label>
           <input type="number" id="editProductQuantity" min="1" value="1" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
         </div>
-        <div class="md:col-span-2">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Priorité :</label>
+          <select id="editProductPriority" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+            <option value="normal">Normal</option>
+            <option value="high">★ Coup de cœur</option>
+            <option value="low">💡 Petit budget</option>
+          </select>
+        </div>
+        <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Liste :</label>
           <select id="editProductListSelect" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm"></select>
         </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Étiquettes (séparées par des virgules) :</label>
+        <input type="text" id="editProductTags" placeholder="ex: Taille 6 ans, Bleu" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
       </div>
 
       <div class="mb-3">
@@ -269,7 +301,6 @@
         </div>
       </div>
       <div class="flex items-center gap-2 relative">
-        <!-- Cloche de notifications -->
         <div id="notifWrapper" class="relative hidden">
           <button type="button" onclick="toggleNotifications(event)" id="notifBellBtn" class="relative text-sm bg-slate-200 dark:bg-slate-800 p-2 rounded-full hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer transition" title="Notifications (les listes en mode surprise 🔒 sont exclues)">
             🔔
@@ -328,6 +359,18 @@
         <input type="text" id="productPrice" placeholder="Prix (ex: 49.99 €)" class="p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
         <input type="text" id="productStore" placeholder="Marchand (ex: Fnac)" class="p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
         <input type="url" id="productImage" placeholder="URL de l'image" class="p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-400 mb-0.5">Priorité :</label>
+          <select id="productPriority" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+            <option value="normal">Normal</option>
+            <option value="high">★ Coup de cœur</option>
+            <option value="low">💡 Petit budget</option>
+          </select>
+        </div>
+        <div class="md:col-span-2">
+          <label class="block text-[10px] font-semibold text-slate-400 mb-0.5">Étiquettes (virgules) :</label>
+          <input type="text" id="productTags" placeholder="ex: Taille 6 ans, Bleu" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+        </div>
       </div>
 
       <div class="mb-4">
@@ -345,10 +388,10 @@
       <button type="button" id="scopeArchivedBtn" onclick="setScope('archived')" class="px-4 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">📦 Archives</button>
     </div>
 
-    <div id="tabsContainer" class="flex flex-wrap gap-2 mb-4 border-b border-slate-200 dark:border-slate-800 pb-3"></div>
+    <div id="tabsContainer" class="flex flex-wrap gap-2 mb-3 border-b border-slate-200 dark:border-slate-800 pb-3"></div>
 
     <!-- Barre de tri, filtre & export CSV -->
-    <div id="toolbarSection" class="flex flex-wrap items-center justify-between gap-2 mb-5">
+    <div id="toolbarSection" class="flex flex-wrap items-center justify-between gap-2 mb-3">
       <div class="flex flex-wrap items-center gap-2">
         <select id="filterAvailability" onchange="renderProducts()" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-lg outline-none">
           <option value="all">Tous les articles</option>
@@ -357,6 +400,7 @@
         </select>
         <select id="sortProducts" onchange="renderProducts()" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-lg outline-none">
           <option value="newest">Tri : Plus récents</option>
+          <option value="priority">Tri : Coups de cœur d'abord</option>
           <option value="price_asc">Tri : Prix croissant</option>
           <option value="price_desc">Tri : Prix décroissant</option>
           <option value="available_first">Tri : Disponibles d'abord</option>
@@ -371,6 +415,9 @@
         </button>
       </div>
     </div>
+
+    <!-- Résumé chiffré de la liste -->
+    <div id="listSummaryBar" class="hidden text-xs text-slate-500 dark:text-slate-400 mb-4 px-1 flex flex-wrap items-center gap-2"></div>
 
     <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="productList"></section>
   </main>
@@ -419,6 +466,30 @@
       if (themeMode === 'auto') applyTheme('auto');
     });
 
+    // --- Utilitaires d'affichage ---
+    function cleanPrice(priceStr) {
+      if (!priceStr) return 'Non renseigné';
+      const s = String(priceStr).trim();
+      const m = s.match(/(\d+(?:[.,]\d{1,2})?\s*€)/);
+      return m ? m[1].replace(/\s+€/, ' €') : s;
+    }
+
+    function cleanTitle(titleStr, maxLen = 70) {
+      if (!titleStr) return '';
+      const s = String(titleStr).trim();
+      return s.length > maxLen ? s.slice(0, maxLen).trim() + '…' : s;
+    }
+
+    function parseNumericPrice(priceStr) {
+      if (!priceStr) return Number.POSITIVE_INFINITY;
+      const m = String(priceStr).replace(',', '.').match(/\d+(\.\d+)?/);
+      return m ? parseFloat(m[0]) : Number.POSITIVE_INFINITY;
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     // --- Configuration Supabase & Mot de passe invité ---
     const SUPABASE_URL = "__SUPABASE_URL__";
     const SUPABASE_KEY = "__SUPABASE_KEY__";
@@ -428,11 +499,12 @@
     const ACTUAL_GUEST_HASH = GUEST_PASSWORD_HASH.startsWith("__") ? "" : GUEST_PASSWORD_HASH.trim();
 
     let supabaseClient = null;
+    let realtimeChannel = null;
     let currentUser = null;
     let currentProfile = null;
     let isGuestMode = false;
     let authTab = 'login';
-    let currentScope = 'all';      // 'all', 'mine', 'archived'
+    let currentScope = 'all';
     let currentListId = null;
     let allLists = [];
     let profilesMap = {};
@@ -441,6 +513,7 @@
     let isQuickAdd = false;
     let adminNotifications = [];
     let urlRequestedListId = null;
+    let draggedListId = null;
 
     function getSavedGuestName() {
       return (localStorage.getItem('guest_buyer_name') || '').trim();
@@ -472,20 +545,17 @@
       const input = document.getElementById('guestPassInput').value;
       const errEl = document.getElementById('guestError');
       errEl.classList.add('hidden');
-
       if (!ACTUAL_GUEST_HASH) {
         errEl.innerText = "Mot de passe invité non configuré.";
         errEl.classList.remove('hidden');
         return;
       }
-
       const inputHash = await sha256(input);
       if (inputHash !== ACTUAL_GUEST_HASH) {
         errEl.innerText = "Mot de passe invité incorrect.";
         errEl.classList.remove('hidden');
         return;
       }
-
       isGuestMode = true;
       currentUser = null;
       currentProfile = null;
@@ -522,7 +592,6 @@
       const okEl = document.getElementById('authSuccess');
       errEl.classList.add('hidden');
       okEl.classList.add('hidden');
-
       if (!supabaseClient) {
         errEl.innerText = "Supabase n'est pas connecté.";
         errEl.classList.remove('hidden');
@@ -570,23 +639,19 @@
       const okEl = document.getElementById('authSuccess');
       errEl.classList.add('hidden');
       okEl.classList.add('hidden');
-
       if (!supabaseClient) {
         errEl.innerText = "Supabase n'est pas connecté (clés URL/KEY manquantes dans la page déployée).";
         errEl.classList.remove('hidden');
         return;
       }
-
       const email = document.getElementById('authEmailInput').value.trim();
       const password = document.getElementById('authPassInput').value;
       const name = document.getElementById('authNameInput').value.trim();
-
       if (!email || !password) {
         errEl.innerText = "Veuillez remplir l'email et le mot de passe.";
         errEl.classList.remove('hidden');
         return;
       }
-
       if (authTab === 'signup') {
         if (!name) {
           errEl.innerText = "Veuillez indiquer votre prénom.";
@@ -594,9 +659,7 @@
           return;
         }
         const { data, error } = await supabaseClient.auth.signUp({
-          email,
-          password,
-          options: { data: { display_name: name } }
+          email, password, options: { data: { display_name: name } }
         });
         if (error) {
           errEl.innerText = error.message;
@@ -627,6 +690,9 @@
     }
 
     async function logout() {
+      if (realtimeChannel && supabaseClient) {
+        await supabaseClient.removeChannel(realtimeChannel);
+      }
       if (supabaseClient && currentUser) {
         await supabaseClient.auth.signOut();
       }
@@ -710,6 +776,7 @@
         document.getElementById('scopeTabs').classList.add('hidden');
         document.getElementById('tabsContainer').classList.add('hidden');
         document.getElementById('toolbarSection').classList.add('hidden');
+        document.getElementById('listSummaryBar').classList.add('hidden');
         document.getElementById('productList').classList.add('hidden');
         document.getElementById('ownerAddSection').classList.remove('hidden');
         document.getElementById('formHeaderTitle').innerText = "⚡ Ajout rapide";
@@ -760,11 +827,28 @@
       }
     });
 
+    function setupRealtime() {
+      if (!supabaseClient || realtimeChannel) return;
+      realtimeChannel = supabaseClient
+        .channel('products-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, (payload) => {
+          const changedListId = payload.new?.list_id ?? payload.old?.list_id;
+          if (!isQuickAdd && (!changedListId || changedListId === currentListId)) {
+            loadProducts();
+          }
+          if (currentUser && !isQuickAdd) {
+            loadAdminNotifications();
+          }
+        })
+        .subscribe();
+    }
+
     async function initApp() {
       await loadLists();
       if (currentUser && !isQuickAdd) {
         await loadAdminNotifications();
       }
+      if (!isQuickAdd) setupRealtime();
 
       const urlParams = new URLSearchParams(window.location.search);
       const addUrl = urlParams.get('add_url');
@@ -779,7 +863,7 @@
         if (jsDataParam) {
           try {
             const parsed = JSON.parse(decodeURIComponent(jsDataParam));
-            if (parsed.price) document.getElementById('productPrice').value = parsed.price;
+            if (parsed.price) document.getElementById('productPrice').value = cleanPrice(parsed.price);
             if (parsed.title) document.getElementById('productTitle').value = parsed.title;
             if (parsed.image) document.getElementById('productImage').value = parsed.image;
             if (parsed.store) document.getElementById('productStore').value = parsed.store;
@@ -865,6 +949,35 @@
             : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
         }`;
 
+        // Drag & Drop des onglets pour les owners
+        if (currentUser && owner) {
+          btn.draggable = true;
+          btn.addEventListener('dragstart', (e) => {
+            draggedListId = list.id;
+            btn.classList.add('opacity-50');
+            e.dataTransfer.effectAllowed = 'move';
+          });
+          btn.addEventListener('dragend', () => {
+            draggedListId = null;
+            btn.classList.remove('opacity-50');
+          });
+          btn.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+          });
+          btn.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            if (!draggedListId || draggedListId === list.id) return;
+            const fromIdx = allLists.findIndex(l => l.id === draggedListId);
+            const toIdx = allLists.findIndex(l => l.id === list.id);
+            if (fromIdx === -1 || toIdx === -1) return;
+            const [moved] = allLists.splice(fromIdx, 1);
+            allLists.splice(toIdx, 0, moved);
+            renderTabs();
+            await persistListPositions();
+          });
+        }
+
         let actionsHtml = `<span onclick="copyListLink(event, ${list.id})" title="Copier le lien de partage" class="hover:text-emerald-300 cursor-pointer">🔗</span>`;
         if (owner) {
           actionsHtml += `
@@ -892,6 +1005,15 @@
       }
     }
 
+    async function persistListPositions() {
+      if (!supabaseClient || !currentUser) return;
+      const updates = allLists
+        .map((l, idx) => ({ l, idx }))
+        .filter(({ l }) => isOwnerOf(l))
+        .map(({ l, idx }) => supabaseClient.from('lists').update({ position: idx }).eq('id', l.id));
+      await Promise.all(updates);
+    }
+
     function copyListLink(e, id) {
       if (e) e.stopPropagation();
       const url = `${window.location.origin}${window.location.pathname}?list=${id}`;
@@ -917,13 +1039,11 @@
     function renderCoOwnersCheckboxes(selectedIds = []) {
       const container = document.getElementById('coOwnersContainer');
       if (!container) return;
-
       const others = Object.entries(profilesMap).filter(([id]) => id !== currentUser?.id);
       if (others.length === 0) {
         container.innerHTML = '<p class="text-[11px] text-slate-400 italic">Aucun autre membre inscrit pour le moment.</p>';
         return;
       }
-
       container.innerHTML = others.map(([id, name]) => {
         const checked = Array.isArray(selectedIds) && selectedIds.includes(id) ? 'checked' : '';
         return `
@@ -969,7 +1089,6 @@
       const hide_status = document.getElementById('listHideStatusInput').checked;
       const is_archived = document.getElementById('listArchivedInput').checked;
       const co_owner_ids = Array.from(document.querySelectorAll('.co-owner-checkbox:checked')).map(cb => cb.value);
-
       if (!name) return alert("Le nom de la liste est obligatoire.");
 
       if (id) {
@@ -977,7 +1096,6 @@
         const updatedCoOwners = list && list.owner_id !== currentUser.id
           ? Array.from(new Set([...co_owner_ids, currentUser.id]))
           : co_owner_ids;
-
         await supabaseClient
           .from('lists')
           .update({ name, hide_status, is_archived, co_owner_ids: updatedCoOwners })
@@ -985,18 +1103,10 @@
       } else {
         const { data } = await supabaseClient
           .from('lists')
-          .insert([{
-            name,
-            hide_status,
-            is_archived,
-            position: allLists.length,
-            owner_id: currentUser.id,
-            co_owner_ids
-          }])
+          .insert([{ name, hide_status, is_archived, position: allLists.length, owner_id: currentUser.id, co_owner_ids }])
           .select();
         if (data && data[0]) currentListId = data[0].id;
       }
-
       closeListModal();
       await loadLists();
       await loadAdminNotifications();
@@ -1018,7 +1128,7 @@
 
     function updateListDropdown() {
       const myLists = allLists.filter(l => isOwnerOf(l) && !l.is_archived);
-      ['formListSelect', 'editProductListSelect'].forEach(selId => {
+      ['formListSelect', 'editProductListSelect', 'moveTargetListSelect'].forEach(selId => {
         const sel = document.getElementById(selId);
         if (!sel) return;
         sel.innerHTML = '';
@@ -1030,7 +1140,7 @@
           const opt = document.createElement('option');
           opt.value = l.id;
           opt.innerText = l.name;
-          if (l.id === currentListId) opt.selected = true;
+          if (l.id === currentListId && selId !== 'moveTargetListSelect') opt.selected = true;
           sel.appendChild(opt);
         });
       });
@@ -1065,34 +1175,38 @@
       const quantity_requested = parseInt(document.getElementById('productQuantity').value) || 1;
       if (!title || !url || !list_id) return alert("Champs obligatoires manquants.");
 
-      const { error } = await supabaseClient.from('products').insert([{
+      const payload = {
         title, url,
         image_url: document.getElementById('productImage').value.trim() || 'https://via.placeholder.com/300',
         store_name: document.getElementById('productStore').value.trim() || 'Boutique',
-        price: document.getElementById('productPrice').value.trim() || 'Non renseigné',
+        price: cleanPrice(document.getElementById('productPrice').value.trim() || 'Non renseigné'),
         comment: document.getElementById('productComment').value.trim() || '',
+        priority: document.getElementById('productPriority').value || 'normal',
+        tags: document.getElementById('productTags').value.trim() || '',
         quantity_requested,
         list_id,
         is_bought: false,
         bought_by_list: []
-      }]);
+      };
 
+      let { error } = await supabaseClient.from('products').insert([payload]);
+      if (error && /priority|tags/i.test(error.message)) {
+        delete payload.priority;
+        delete payload.tags;
+        ({ error } = await supabaseClient.from('products').insert([payload]));
+      }
       if (error) return alert("Erreur : " + error.message);
+
       if (isQuickAdd) {
         alert("🎉 Article ajouté !");
         window.location.href = window.location.pathname;
       } else {
-        ['productUrl', 'productTitle', 'productPrice', 'productStore', 'productImage', 'productComment'].forEach(id => document.getElementById(id).value = '');
+        ['productUrl', 'productTitle', 'productPrice', 'productStore', 'productImage', 'productComment', 'productTags'].forEach(id => document.getElementById(id).value = '');
         document.getElementById('productQuantity').value = 1;
+        document.getElementById('productPriority').value = 'normal';
         document.getElementById('fetchStatus').innerText = '';
         selectList(list_id);
       }
-    }
-
-    function parseNumericPrice(priceStr) {
-      if (!priceStr) return Number.POSITIVE_INFINITY;
-      const m = String(priceStr).replace(',', '.').match(/\d+(\.\d+)?/);
-      return m ? parseFloat(m[0]) : Number.POSITIVE_INFINITY;
     }
 
     async function loadProducts() {
@@ -1112,6 +1226,32 @@
       renderProducts();
     }
 
+    function renderListSummary(items, owner, isHiddenFromOwner) {
+      const bar = document.getElementById('listSummaryBar');
+      if (!bar) return;
+      if (items.length === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      const totalArticles = items.length;
+      const totalQty = items.reduce((s, x) => s + x.requested, 0);
+      const reservedQty = items.reduce((s, x) => s + x.totalBought, 0);
+      const totalPrice = items.reduce((s, x) => {
+        const num = parseNumericPrice(x.p.price);
+        return Number.isFinite(num) ? s + num * x.requested : s;
+      }, 0);
+
+      const parts = [`<span><strong>${totalArticles}</strong> article${totalArticles > 1 ? 's' : ''}</span>`];
+      if (!owner || !isHiddenFromOwner) {
+        parts.push(`<span>•</span><span><strong>${reservedQty}/${totalQty}</strong> réservé${reservedQty > 1 ? 's' : ''}</span>`);
+      }
+      if (totalPrice > 0) {
+        parts.push(`<span>•</span><span>~<strong>${totalPrice.toFixed(2).replace('.', ',')} €</strong> au total</span>`);
+      }
+      bar.innerHTML = parts.join(' ');
+      bar.classList.remove('hidden');
+    }
+
     function renderProducts() {
       const listContainer = document.getElementById('productList');
       listContainer.innerHTML = '';
@@ -1125,7 +1265,7 @@
       const filterMode = document.getElementById('filterAvailability')?.value || 'all';
       const sortMode = document.getElementById('sortProducts')?.value || 'newest';
 
-      let items = currentProductsList.map(p => {
+      let allItems = currentProductsList.map(p => {
         const requested = p.quantity_requested || 1;
         const boughtList = Array.isArray(p.bought_by_list) ? p.bought_by_list : [];
         const totalBought = boughtList.reduce((sum, item) => sum + (parseInt(item.qty) || 0), 0);
@@ -1134,12 +1274,18 @@
         return { p, requested, boughtList, totalBought, remaining, isFullyBought };
       });
 
+      renderListSummary(allItems, owner, isHiddenFromOwner);
+
+      let items = [...allItems];
       if (!owner || !isHiddenFromOwner) {
         if (filterMode === 'available') items = items.filter(x => !x.isFullyBought);
         if (filterMode === 'reserved') items = items.filter(x => x.totalBought > 0);
       }
 
-      if (sortMode === 'price_asc') {
+      const priorityRank = { high: 0, normal: 1, low: 2 };
+      if (sortMode === 'priority') {
+        items.sort((a, b) => (priorityRank[a.p.priority || 'normal'] ?? 1) - (priorityRank[b.p.priority || 'normal'] ?? 1));
+      } else if (sortMode === 'price_asc') {
         items.sort((a, b) => parseNumericPrice(a.p.price) - parseNumericPrice(b.p.price));
       } else if (sortMode === 'price_desc') {
         items.sort((a, b) => parseNumericPrice(b.p.price) - parseNumericPrice(a.p.price));
@@ -1156,20 +1302,30 @@
         const buyersDetail = boughtList.map(b => `${b.name} (${b.qty})`).join(', ');
         const hasMyReservation = !owner && activeBuyerName && boughtList.some(b => (b.name || '').trim().toLowerCase() === activeBuyerName);
 
+        const displayPrice = cleanPrice(product.price);
+        const displayTitle = cleanTitle(product.title);
+        const tagsList = (product.tags || '').split(',').map(t => t.trim()).filter(Boolean);
+        const priorityBadge = product.priority === 'high'
+          ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 px-2 py-0.5 rounded-full">★ Coup de cœur</span>`
+          : product.priority === 'low'
+            ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-bold bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700 px-2 py-0.5 rounded-full">💡 Petit budget</span>`
+            : '';
+
         const card = document.createElement('div');
         card.className = `bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col justify-between ${!owner && isFullyBought ? 'opacity-65' : ''}`;
         card.innerHTML = `
           <div>
             <div class="h-48 overflow-hidden bg-slate-100 dark:bg-slate-800/70 relative">
-              <img src="${product.image_url}" alt="${product.title}" referrerpolicy="no-referrer"
+              <img src="${product.image_url}" alt="${escapeAttr(product.title)}" referrerpolicy="no-referrer"
                    onerror="this.onerror=null; this.src='https://images.weserv.nl/?url=' + encodeURIComponent('${product.image_url}');"
                    class="w-full h-full object-contain p-2">
               ${!owner && isFullyBought ? `<span class="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded font-bold shadow">🎁 Totalement réservé</span>` : ''}
               ${owner && !isHiddenFromOwner && totalBought > 0 ? `<span class="absolute top-2 left-2 bg-emerald-600 text-white text-xs px-2 py-1 rounded font-bold shadow">✓ ${totalBought}/${requested} réservé(s)</span>` : ''}
               ${owner ? `
                 <div class="absolute top-2 right-2 flex gap-1">
-                  <button type="button" onclick="openEditModal(${product.id})" class="bg-slate-800/80 text-white p-1.5 rounded-full hover:bg-indigo-600 text-xs cursor-pointer">✏️</button>
-                  <button type="button" onclick="deleteProduct(${product.id})" class="bg-slate-800/80 text-white p-1.5 rounded-full hover:bg-red-600 text-xs cursor-pointer">🗑️</button>
+                  <button type="button" onclick="openMoveModal(${product.id})" class="bg-slate-800/80 text-white p-1.5 rounded-full hover:bg-amber-600 text-xs cursor-pointer" title="Copier / Déplacer">⇄</button>
+                  <button type="button" onclick="openEditModal(${product.id})" class="bg-slate-800/80 text-white p-1.5 rounded-full hover:bg-indigo-600 text-xs cursor-pointer" title="Modifier">✏️</button>
+                  <button type="button" onclick="deleteProduct(${product.id})" class="bg-slate-800/80 text-white p-1.5 rounded-full hover:bg-red-600 text-xs cursor-pointer" title="Supprimer">🗑️</button>
                 </div>
               ` : ''}
             </div>
@@ -1178,12 +1334,18 @@
                 <span class="text-xs font-semibold text-indigo-500 dark:text-indigo-400 uppercase tracking-wider">${product.store_name}</span>
                 <span class="text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-full shrink-0">Qté : ${requested}</span>
               </div>
-              <h3 class="font-bold text-base line-clamp-2 mt-1">
+              <h3 class="font-bold text-base line-clamp-2 mt-1" title="${escapeAttr(product.title)}">
                 <a href="${product.url}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 underline decoration-indigo-300 dark:decoration-indigo-700 underline-offset-2 hover:text-indigo-800 dark:hover:text-indigo-300 transition">
-                  ${product.title} <span class="inline-block text-xs no-underline">↗</span>
+                  ${displayTitle} <span class="inline-block text-xs no-underline">↗</span>
                 </a>
               </h3>
-              <p class="text-lg font-extrabold text-slate-900 dark:text-white mt-2">${product.price}</p>
+              <p class="text-lg font-extrabold text-slate-900 dark:text-white mt-2">${displayPrice}</p>
+              ${(priorityBadge || tagsList.length > 0) ? `
+                <div class="flex flex-wrap gap-1 mt-2">
+                  ${priorityBadge}
+                  ${tagsList.map(t => `<span class="text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 px-2 py-0.5 rounded-full">${escapeAttr(t)}</span>`).join('')}
+                </div>
+              ` : ''}
               ${product.comment ? `<p class="mt-2 text-xs text-slate-600 dark:text-amber-200/90 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-2 rounded-lg italic">💬 ${product.comment}</p>` : ''}
             </div>
           </div>
@@ -1230,12 +1392,53 @@
       });
     }
 
+    // --- Copier / Déplacer entre listes ---
+    function openMoveModal(id) {
+      const p = currentProductsMap[id];
+      if (!p) return;
+      document.getElementById('moveProductId').value = p.id;
+      document.getElementById('moveProductTitle').innerText = p.title || '';
+      updateListDropdown();
+      document.getElementById('moveModal').classList.remove('hidden');
+    }
+    function closeMoveModal() {
+      document.getElementById('moveModal').classList.add('hidden');
+    }
+    async function executeMoveProduct(isMove) {
+      const id = parseInt(document.getElementById('moveProductId').value);
+      const targetListId = parseInt(document.getElementById('moveTargetListSelect').value);
+      const p = currentProductsMap[id];
+      if (!p || !targetListId) return;
+      if (isMove) {
+        if (targetListId === p.list_id) return closeMoveModal();
+        await supabaseClient.from('products').update({ list_id: targetListId }).eq('id', id);
+      } else {
+        const clone = {
+          title: p.title,
+          url: p.url,
+          image_url: p.image_url,
+          store_name: p.store_name,
+          price: p.price,
+          comment: p.comment,
+          quantity_requested: p.quantity_requested || 1,
+          list_id: targetListId,
+          is_bought: false,
+          bought_by_list: []
+        };
+        if (p.priority !== undefined) clone.priority = p.priority;
+        if (p.tags !== undefined) clone.tags = p.tags;
+        await supabaseClient.from('products').insert([clone]);
+      }
+      closeMoveModal();
+      await loadProducts();
+    }
+
     function exportListToCsv() {
       const currentList = allLists.find(l => l.id === currentListId);
       if (!currentList || !isOwnerOf(currentList)) return;
-      const headers = ['Titre', 'Prix', 'Marchand', 'Quantité', 'URL', 'Commentaire'];
+      const headers = ['Titre', 'Prix', 'Marchand', 'Quantité', 'Priorité', 'Étiquettes', 'URL', 'Commentaire'];
       const rows = currentProductsList.map(p => [
-        p.title || '', p.price || '', p.store_name || '', p.quantity_requested || 1, p.url || '', p.comment || ''
+        p.title || '', cleanPrice(p.price || ''), p.store_name || '', p.quantity_requested || 1, p.priority || 'normal', p.tags || '', p.url || '', p.comment || ''
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
       const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -1250,12 +1453,14 @@
       if (!p) return;
       document.getElementById('editProductId').value = p.id;
       document.getElementById('editProductTitle').value = p.title || '';
-      document.getElementById('editProductPrice').value = p.price || '';
+      document.getElementById('editProductPrice').value = cleanPrice(p.price || '');
       document.getElementById('editProductStore').value = p.store_name || '';
       document.getElementById('editProductUrl').value = p.url || '';
       document.getElementById('editProductImage').value = p.image_url || '';
       document.getElementById('editProductComment').value = p.comment || '';
       document.getElementById('editProductQuantity').value = p.quantity_requested || 1;
+      document.getElementById('editProductPriority').value = p.priority || 'normal';
+      document.getElementById('editProductTags').value = p.tags || '';
       document.getElementById('editProductListSelect').value = p.list_id;
       document.getElementById('editModal').classList.remove('hidden');
     }
@@ -1270,17 +1475,26 @@
       const boughtList = Array.isArray(product?.bought_by_list) ? product.bought_by_list : [];
       const totalBought = boughtList.reduce((sum, item) => sum + (parseInt(item.qty) || 0), 0);
 
-      await supabaseClient.from('products').update({
+      const payload = {
         title: document.getElementById('editProductTitle').value.trim(),
-        price: document.getElementById('editProductPrice').value.trim(),
+        price: cleanPrice(document.getElementById('editProductPrice').value.trim()),
         store_name: document.getElementById('editProductStore').value.trim(),
         url: document.getElementById('editProductUrl').value.trim(),
         image_url: document.getElementById('editProductImage').value.trim(),
         comment: document.getElementById('editProductComment').value.trim(),
+        priority: document.getElementById('editProductPriority').value || 'normal',
+        tags: document.getElementById('editProductTags').value.trim() || '',
         quantity_requested,
         list_id,
         is_bought: totalBought >= quantity_requested
-      }).eq('id', id);
+      };
+
+      let { error } = await supabaseClient.from('products').update(payload).eq('id', id);
+      if (error && /priority|tags/i.test(error.message)) {
+        delete payload.priority;
+        delete payload.tags;
+        await supabaseClient.from('products').update(payload).eq('id', id);
+      }
 
       closeEditModal();
       selectList(list_id);
