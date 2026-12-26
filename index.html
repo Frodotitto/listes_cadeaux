@@ -32,7 +32,7 @@
 
       <div class="text-center pt-2 mb-5">
         <h2 class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400">Listes Cadeaux 🎁</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Connectez-vous pour gérer vos listes, ou continuez en invité pour offrir un cadeau.</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Connectez-vous pour gérer vos listes, ou accédez en invité pour offrir un cadeau.</p>
       </div>
 
       <!-- Onglets Connexion / Inscription -->
@@ -71,9 +71,20 @@
         <div class="relative flex justify-center text-[10px] uppercase"><span class="bg-white dark:bg-slate-900 px-2 text-slate-400">ou</span></div>
       </div>
 
-      <button type="button" onclick="continueAsGuest()" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 py-2.5 rounded-xl font-bold transition cursor-pointer text-sm">
-        👀 Continuer sans compte (Invité / Amis)
+      <button type="button" onclick="toggleGuestForm()" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 py-2.5 rounded-xl font-bold transition cursor-pointer text-sm">
+        👀 Accéder en invité (Amis / Famille)
       </button>
+
+      <div id="guestPasswordGroup" class="hidden mt-3 p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl">
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Mot de passe invité :</label>
+        <div class="flex gap-2">
+          <input type="password" id="guestPassInput" placeholder="••••••••" class="flex-1 p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key === 'Enter') verifyGuestPassword()">
+          <button type="button" onclick="verifyGuestPassword()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-emerald-700 cursor-pointer transition">
+            Entrer
+          </button>
+        </div>
+        <p id="guestError" class="text-red-500 dark:text-red-400 text-xs mt-2 hidden">Mot de passe invité incorrect.</p>
+      </div>
     </div>
   </div>
 
@@ -324,16 +335,18 @@
       if (themeMode === 'auto') applyTheme('auto');
     });
 
-    // --- Configuration Supabase ---
+    // --- Configuration Supabase & Mot de passe invité ---
     const SUPABASE_URL = "__SUPABASE_URL__";
     const SUPABASE_KEY = "__SUPABASE_KEY__";
+    const GUEST_PASSWORD_HASH = "__GUEST_PASSWORD_HASH__";
     const ACTUAL_URL = SUPABASE_URL.startsWith("__") ? "" : SUPABASE_URL.trim();
     const ACTUAL_KEY = SUPABASE_KEY.startsWith("__") ? "" : SUPABASE_KEY.trim();
+    const ACTUAL_GUEST_HASH = GUEST_PASSWORD_HASH.startsWith("__") ? "" : GUEST_PASSWORD_HASH.trim();
 
     let supabaseClient = null;
-    let currentUser = null;        // objet user Supabase (null si invité sans compte)
+    let currentUser = null;        // objet user Supabase (null si invité)
     let currentProfile = null;     // { id, display_name }
-    let isGuestMode = false;       // true si "Continuer sans compte"
+    let isGuestMode = false;       // true si connecté via mot de passe invité
     let authTab = 'login';
     let currentScope = 'all';      // 'all' ou 'mine'
     let currentListId = null;
@@ -342,6 +355,46 @@
     let currentProductsMap = {};
     let isQuickAdd = false;
     let adminNotifications = [];
+
+    async function sha256(text) {
+      const msgBuffer = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function toggleGuestForm() {
+      const group = document.getElementById('guestPasswordGroup');
+      group.classList.toggle('hidden');
+      if (!group.classList.contains('hidden')) {
+        setTimeout(() => document.getElementById('guestPassInput').focus(), 50);
+      }
+    }
+
+    async function verifyGuestPassword() {
+      const input = document.getElementById('guestPassInput').value;
+      const errEl = document.getElementById('guestError');
+      errEl.classList.add('hidden');
+
+      if (!ACTUAL_GUEST_HASH) {
+        errEl.innerText = "Mot de passe invité non configuré.";
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const inputHash = await sha256(input);
+      if (inputHash !== ACTUAL_GUEST_HASH) {
+        errEl.innerText = "Mot de passe invité incorrect.";
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      isGuestMode = true;
+      currentUser = null;
+      currentProfile = null;
+      localStorage.setItem('guest_mode', 'true');
+      await unlockSite();
+    }
 
     function switchAuthTab(tab) {
       authTab = tab;
@@ -419,14 +472,6 @@
         localStorage.removeItem('guest_mode');
         await unlockSite();
       }
-    }
-
-    function continueAsGuest() {
-      isGuestMode = true;
-      currentUser = null;
-      currentProfile = null;
-      localStorage.setItem('guest_mode', 'true');
-      unlockSite();
     }
 
     async function logout() {
