@@ -23,6 +23,17 @@
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen p-4 md:p-8 transition-colors duration-200">
 
+  <!-- Conteneur de Toasts (remplace alert()) -->
+  <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"></div>
+
+  <!-- Indicateur Pull-to-refresh (mobile) -->
+  <div id="pullToRefreshIndicator" class="fixed top-0 left-1/2 -translate-x-1/2 -translate-y-full z-40 transition-transform duration-200 pointer-events-none">
+    <div class="mt-3 px-4 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+      <span id="ptrIcon">↓</span>
+      <span id="ptrText">Tirer pour actualiser</span>
+    </div>
+  </div>
+
   <!-- Modal de connexion / inscription / invité / mot de passe oublié -->
   <div id="authModal" class="fixed inset-0 bg-slate-900/80 dark:bg-black/85 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
     <div class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 p-6 rounded-2xl shadow-2xl max-w-sm w-full relative z-10">
@@ -95,6 +106,23 @@
         </div>
         <p id="guestError" class="text-red-500 dark:text-red-400 text-xs mt-2 hidden">Mot de passe invité incorrect.</p>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal Vue globale « Mes réservations » -->
+  <div id="myReservationsModal" class="fixed inset-0 bg-slate-900/80 dark:bg-black/85 flex items-center justify-center z-50 p-4 hidden backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 p-6 rounded-2xl shadow-2xl max-w-lg w-full relative z-10 max-h-[85vh] flex flex-col">
+      <div class="flex justify-between items-center mb-3 border-b border-slate-200 dark:border-slate-800 pb-2 shrink-0">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">🛍️ Mes réservations</h3>
+          <p id="myReservationsSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Récapitulatif sur toutes les listes actives</p>
+        </div>
+        <button type="button" onclick="closeMyReservationsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold text-lg cursor-pointer">✕</button>
+      </div>
+      <div id="myReservationsList" class="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-slate-800 pr-1">
+        <p class="text-xs text-slate-400 text-center py-6">Chargement...</p>
+      </div>
+      <div id="myReservationsFooter" class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs shrink-0"></div>
     </div>
   </div>
 
@@ -308,6 +336,10 @@
         </div>
       </div>
       <div class="flex items-center gap-2 relative">
+        <button type="button" onclick="openMyReservationsModal()" class="text-sm bg-slate-200 dark:bg-slate-800 p-2 rounded-full hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer transition" title="Mes réservations">
+          🛍️
+        </button>
+
         <div id="notifWrapper" class="relative hidden">
           <button type="button" onclick="toggleNotifications(event)" id="notifBellBtn" class="relative text-sm bg-slate-200 dark:bg-slate-800 p-2 rounded-full hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer transition" title="Notifications (les listes en mode surprise 🔒 sont exclues)">
             🔔
@@ -411,7 +443,7 @@
       </div>
       <div class="flex items-center gap-2">
         <button type="button" id="copyListLinkBtn" onclick="copyCurrentListLink()" class="hidden text-xs bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-lg font-medium cursor-pointer transition">
-          🔗 Copier le lien
+          🔗 Partager
         </button>
         <button type="button" id="exportCsvBtn" onclick="exportListToCsv()" class="hidden text-xs bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-lg font-medium cursor-pointer transition">
           📥 Export CSV
@@ -451,6 +483,27 @@
       document.getElementById('favIcon').href = pngDataUrl;
     })();
 
+    // --- Système de Toasts (remplace alert()) ---
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-red-600 text-white border-red-500',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-bold text-center transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+      toast.innerText = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('opacity-0', 'translate-y-2'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
     // --- Mode Sombre / Clair / Auto ---
     let themeMode = localStorage.getItem('theme_preference') || 'auto';
     function applyTheme(mode) {
@@ -469,7 +522,7 @@
       if (themeMode === 'auto') applyTheme('auto');
     });
 
-    // --- Utilitaires d'affichage ---
+    // --- Utilitaires d'affichage & comparaison ---
     function cleanPrice(priceStr) {
       if (!priceStr) return 'Non renseigné';
       const s = String(priceStr).trim();
@@ -491,6 +544,63 @@
 
     function escapeAttr(str) {
       return String(str || '').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // --- Détection intelligente des doublons (URL normalisée + similarité de titre) ---
+    function normalizeUrl(raw) {
+      if (!raw) return '';
+      try {
+        const u = new URL(raw.trim());
+        const host = u.hostname.replace(/^www\./, '').toLowerCase();
+        const path = u.pathname.replace(/\/+$/, '').toLowerCase();
+        return host + path;
+      } catch (e) {
+        return raw.trim().toLowerCase().split('?')[0].replace(/\/+$/, '');
+      }
+    }
+
+    const STOP_WORDS = new Set(['le', 'la', 'les', 'de', 'du', 'des', 'un', 'une', 'et', 'en', 'pour', 'avec', 'sur', 'dans', 'par', 'aux', 'au', 'est', 'plus', 'set', 'lot', 'kit']);
+    function tokenizeTitle(str) {
+      if (!str) return new Set();
+      const norm = String(str)
+        .toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s]/g, ' ');
+      return new Set(norm.split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.has(w)));
+    }
+
+    function titleSimilarity(a, b) {
+      const setA = tokenizeTitle(a);
+      const setB = tokenizeTitle(b);
+      if (setA.size === 0 || setB.size === 0) return 0;
+      let common = 0;
+      setA.forEach(w => { if (setB.has(w)) common++; });
+      const union = new Set([...setA, ...setB]).size;
+      return common / union;
+    }
+
+    async function findPotentialDuplicate(title, url) {
+      if (!supabaseClient) return null;
+      const activeListIds = allLists.filter(l => !l.is_archived).map(l => l.id);
+      if (activeListIds.length === 0) return null;
+
+      const { data: allProducts } = await supabaseClient
+        .from('products')
+        .select('id, title, url, list_id')
+        .in('list_id', activeListIds);
+
+      const normNewUrl = normalizeUrl(url);
+      for (const p of (allProducts || [])) {
+        const listName = allLists.find(l => l.id === p.list_id)?.name || 'une liste';
+        if (normNewUrl && normalizeUrl(p.url) === normNewUrl) {
+          return { reason: 'même lien', title: p.title, listName };
+        }
+        const sim = titleSimilarity(title, p.title);
+        if (sim >= 0.55) {
+          return { reason: `titre très proche (${Math.round(sim * 100)} %)`, title: p.title, listName };
+        }
+      }
+      return null;
     }
 
     function buildSearchQuery(title) {
@@ -682,7 +792,7 @@
         return;
       }
       document.getElementById('resetPasswordModal').classList.add('hidden');
-      alert("✅ Mot de passe mis à jour !");
+      showToast("✅ Mot de passe mis à jour !");
     }
 
     async function handleAuthSubmit() {
@@ -767,12 +877,13 @@
         .from('profiles')
         .update({ display_name: newName })
         .eq('id', currentUser.id);
-      if (error) return alert("Erreur : " + error.message);
+      if (error) return showToast("Erreur : " + error.message, 'error');
       profilesMap[currentUser.id] = newName;
       currentProfile.display_name = newName;
       document.getElementById('userBadge').innerText = `Connecté en tant que ${newName}`;
       closeProfileModal();
       renderTabs();
+      showToast("Prénom mis à jour");
     }
 
     function isOwnerOf(list) {
@@ -885,7 +996,7 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, (payload) => {
           const changedListId = payload.new?.list_id ?? payload.old?.list_id;
           if (!isQuickAdd && (!changedListId || changedListId === currentListId)) {
-            loadProducts();
+            loadProducts(false);
           }
           if (currentUser && !isQuickAdd) {
             loadAdminNotifications();
@@ -951,7 +1062,7 @@
       updateListDropdown();
       updateOwnerAddSection();
       updateToolbarButtons();
-      if (!isQuickAdd && currentListId) loadProducts();
+      if (!isQuickAdd && currentListId) await loadProducts();
     }
 
     function updateOwnerAddSection() {
@@ -1028,7 +1139,7 @@
           });
         }
 
-        let actionsHtml = `<span onclick="copyListLink(event, ${list.id})" title="Copier le lien de partage" class="hover:text-emerald-300 cursor-pointer">🔗</span>`;
+        let actionsHtml = `<span onclick="shareOrCopyListLink(event, ${list.id})" title="Partager la liste" class="hover:text-emerald-300 cursor-pointer">🔗</span>`;
         if (owner) {
           actionsHtml += `
             <span onclick="openEditListModal(event, ${list.id})" title="Paramètres" class="hover:text-amber-300 cursor-pointer">✏️</span>
@@ -1064,17 +1175,32 @@
       await Promise.all(updates);
     }
 
-    function copyListLink(e, id) {
+    // --- Partage natif (navigator.share sur iPhone) + copie presse-papiers ---
+    async function shareOrCopyListLink(e, id) {
       if (e) e.stopPropagation();
+      const list = allLists.find(l => l.id === id);
       const url = `${window.location.origin}${window.location.pathname}?list=${id}`;
-      navigator.clipboard.writeText(url).then(() => {
-        alert("🔗 Lien de la liste copié !");
-      }).catch(() => {
+      const shareTitle = list ? `Liste cadeaux : ${list.name}` : 'Liste cadeaux';
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: shareTitle, text: `Voici la liste ${list?.name || ''} 🎁`, url });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("🔗 Lien de la liste copié !");
+      } catch (err) {
         prompt("Copiez ce lien :", url);
-      });
+      }
     }
+
     function copyCurrentListLink() {
-      if (currentListId) copyListLink(null, currentListId);
+      if (currentListId) shareOrCopyListLink(null, currentListId);
     }
 
     function selectList(id) {
@@ -1084,6 +1210,115 @@
       updateListDropdown();
       updateToolbarButtons();
       if (!isQuickAdd) loadProducts();
+    }
+
+    // --- Vue globale « Mes réservations » ---
+    async function openMyReservationsModal() {
+      if (!supabaseClient) return;
+      const modal = document.getElementById('myReservationsModal');
+      const listEl = document.getElementById('myReservationsList');
+      const footerEl = document.getElementById('myReservationsFooter');
+      const subtitleEl = document.getElementById('myReservationsSubtitle');
+      modal.classList.remove('hidden');
+
+      const myName = (currentProfile?.display_name || getSavedGuestName() || '').trim();
+      const myNameLower = myName.toLowerCase();
+      subtitleEl.innerText = myName
+        ? `Réservations de ${myName} sur toutes les listes actives`
+        : 'Connectez-vous ou réservez un cadeau pour retrouver vos achats ici';
+
+      if (!currentUser && !myNameLower) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-8 italic">Aucune réservation enregistrée sur cet appareil pour le moment.</p>';
+        footerEl.innerHTML = '';
+        return;
+      }
+
+      listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Chargement...</p>';
+      const activeListIds = allLists.filter(l => !l.is_archived).map(l => l.id);
+      if (activeListIds.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-8 italic">Aucune liste active.</p>';
+        footerEl.innerHTML = '';
+        return;
+      }
+
+      const { data: products } = await supabaseClient
+        .from('products')
+        .select('id, title, price, image_url, list_id, bought_by_list')
+        .in('list_id', activeListIds);
+
+      const mine = [];
+      (products || []).forEach(p => {
+        const listObj = allLists.find(l => l.id === p.list_id);
+        (Array.isArray(p.bought_by_list) ? p.bought_by_list : []).forEach((b, idx) => {
+          const matchUser = currentUser && b.user_id && b.user_id === currentUser.id;
+          const matchName = !b.user_id && myNameLower && (b.name || '').trim().toLowerCase() === myNameLower;
+          if (matchUser || matchName) {
+            mine.push({
+              productId: p.id,
+              buyerIndex: idx,
+              title: p.title,
+              price: p.price,
+              image: p.image_url || 'https://via.placeholder.com/100',
+              listId: p.list_id,
+              listName: listObj?.name || 'Liste',
+              qty: parseInt(b.qty) || 1
+            });
+          }
+        });
+      });
+
+      if (mine.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-8 italic">Vous n\'avez encore rien réservé.</p>';
+        footerEl.innerHTML = '';
+        return;
+      }
+
+      const totalQty = mine.reduce((s, x) => s + x.qty, 0);
+      const totalBudget = mine.reduce((s, x) => {
+        const num = parseNumericPrice(x.price);
+        return Number.isFinite(num) ? s + num * x.qty : s;
+      }, 0);
+
+      listEl.innerHTML = mine.map(item => `
+        <div class="py-3 flex items-center gap-3">
+          <img src="${item.image}" referrerpolicy="no-referrer" class="w-12 h-12 rounded-lg object-contain bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5 shrink-0">
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${escapeAttr(cleanTitle(item.title, 55))}</p>
+            <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+              <button type="button" onclick="closeMyReservationsModal(); selectList(${item.listId});" class="bg-slate-100 dark:bg-slate-800 hover:text-indigo-500 px-1.5 py-0.5 rounded cursor-pointer">🎁 ${escapeAttr(item.listName)}</button>
+              <span>• ${item.qty} ex.</span>
+              <span>• <strong>${cleanPrice(item.price)}</strong></span>
+            </div>
+          </div>
+          <button type="button" onclick="cancelReservationFromModal(${item.productId}, ${item.buyerIndex})" class="text-[10px] text-red-500 hover:underline shrink-0 cursor-pointer">Annuler</button>
+        </div>
+      `).join('');
+
+      footerEl.innerHTML = `
+        <span class="text-slate-500 dark:text-slate-400"><strong>${totalQty}</strong> article${totalQty > 1 ? 's' : ''} réservé${totalQty > 1 ? 's' : ''}</span>
+        <span class="font-extrabold text-indigo-600 dark:text-indigo-400">Total estimé : ~${totalBudget.toFixed(2).replace('.', ',')} €</span>
+      `;
+    }
+
+    function closeMyReservationsModal() {
+      document.getElementById('myReservationsModal').classList.add('hidden');
+    }
+
+    async function cancelReservationFromModal(productId, buyerIndex) {
+      if (!confirm("Annuler cette réservation ?")) return;
+      const { data: prod } = await supabaseClient.from('products').select('bought_by_list, quantity_requested').eq('id', productId).single();
+      if (!prod) return;
+      const list = Array.isArray(prod.bought_by_list) ? [...prod.bought_by_list] : [];
+      list.splice(buyerIndex, 1);
+      const total = list.reduce((s, i) => s + (parseInt(i.qty) || 0), 0);
+      await supabaseClient.from('products').update({
+        is_bought: total >= (prod.quantity_requested || 1),
+        bought_by: list.length ? list[list.length - 1].name : null,
+        bought_by_list: list
+      }).eq('id', productId);
+      showToast("Réservation annulée");
+      await openMyReservationsModal();
+      loadProducts();
     }
 
     function renderCoOwnersCheckboxes(selectedIds = []) {
@@ -1139,7 +1374,7 @@
       const hide_status = document.getElementById('listHideStatusInput').checked;
       const is_archived = document.getElementById('listArchivedInput').checked;
       const co_owner_ids = Array.from(document.querySelectorAll('.co-owner-checkbox:checked')).map(cb => cb.value);
-      if (!name) return alert("Le nom de la liste est obligatoire.");
+      if (!name) return showToast("Le nom de la liste est obligatoire.", 'warning');
 
       if (id) {
         const list = allLists.find(l => l.id === parseInt(id));
@@ -1150,12 +1385,14 @@
           .from('lists')
           .update({ name, hide_status, is_archived, co_owner_ids: updatedCoOwners })
           .eq('id', parseInt(id));
+        showToast("Liste mise à jour");
       } else {
         const { data } = await supabaseClient
           .from('lists')
           .insert([{ name, hide_status, is_archived, position: allLists.length, owner_id: currentUser.id, co_owner_ids }])
           .select();
         if (data && data[0]) currentListId = data[0].id;
+        showToast("Nouvelle liste créée !");
       }
       closeListModal();
       await loadLists();
@@ -1172,6 +1409,7 @@
         localStorage.removeItem('active_list_id');
         currentListId = null;
       }
+      showToast("Liste supprimée", 'info');
       await loadLists();
       await loadAdminNotifications();
     }
@@ -1223,7 +1461,14 @@
       const url = document.getElementById('productUrl').value.trim();
       const list_id = parseInt(document.getElementById('formListSelect').value);
       const quantity_requested = parseInt(document.getElementById('productQuantity').value) || 1;
-      if (!title || !url || !list_id) return alert("Champs obligatoires manquants.");
+      if (!title || !url || !list_id) return showToast("Champs obligatoires manquants.", 'warning');
+
+      // Vérification intelligente des doublons (URL normalisée + similarité titre)
+      const dup = await findPotentialDuplicate(title, url);
+      if (dup) {
+        const proceed = confirm(`⚠️ Doublon potentiel détecté (${dup.reason}) :\n\n« ${dup.title} »\ndans la liste « ${dup.listName} ».\n\nAjouter quand même ?`);
+        if (!proceed) return;
+      }
 
       const payload = {
         title, url,
@@ -1243,24 +1488,52 @@
         delete payload.priority;
         ({ error } = await supabaseClient.from('products').insert([payload]));
       }
-      if (error) return alert("Erreur : " + error.message);
+      if (error) return showToast("Erreur : " + error.message, 'error');
 
       if (isQuickAdd) {
-        alert("🎉 Article ajouté !");
-        window.location.href = window.location.pathname;
+        showToast("🎉 Article ajouté !");
+        setTimeout(() => window.location.href = window.location.pathname, 800);
       } else {
         ['productUrl', 'productTitle', 'productPrice', 'productStore', 'productImage', 'productComment'].forEach(id => document.getElementById(id).value = '');
         document.getElementById('productQuantity').value = 1;
         document.getElementById('productPriority').value = 'normal';
         document.getElementById('fetchStatus').innerText = '';
+        showToast("🎁 Article ajouté à la liste !");
         selectList(list_id);
       }
     }
 
-    async function loadProducts() {
+    // --- Squelette de chargement (Skeleton) ---
+    function renderSkeletonCards(count = 3) {
       const listContainer = document.getElementById('productList');
-      listContainer.innerHTML = '';
-      if (!currentListId || !supabaseClient) return;
+      if (!listContainer) return;
+      listContainer.innerHTML = Array.from({ length: count }).map(() => `
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden animate-pulse">
+          <div class="h-48 bg-slate-200 dark:bg-slate-800"></div>
+          <div class="p-4 space-y-3">
+            <div class="flex justify-between">
+              <div class="h-3 w-20 bg-slate-200 dark:bg-slate-800 rounded"></div>
+              <div class="h-4 w-12 bg-slate-200 dark:bg-slate-800 rounded-full"></div>
+            </div>
+            <div class="h-4 w-4/5 bg-slate-200 dark:bg-slate-800 rounded"></div>
+            <div class="h-4 w-3/5 bg-slate-200 dark:bg-slate-800 rounded"></div>
+            <div class="h-6 w-24 bg-slate-200 dark:bg-slate-800 rounded mt-2"></div>
+          </div>
+          <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80">
+            <div class="h-8 w-full bg-slate-200 dark:bg-slate-800 rounded-lg"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadProducts(showSkeleton = true) {
+      const listContainer = document.getElementById('productList');
+      if (!currentListId || !supabaseClient) {
+        if (listContainer) listContainer.innerHTML = '';
+        return;
+      }
+
+      if (showSkeleton) renderSkeletonCards(3);
 
       const { data: products } = await supabaseClient
         .from('products')
@@ -1454,6 +1727,7 @@
       if (isMove) {
         if (targetListId === p.list_id) return closeMoveModal();
         await supabaseClient.from('products').update({ list_id: targetListId }).eq('id', id);
+        showToast("Article déplacé !");
       } else {
         const clone = {
           title: p.title,
@@ -1469,6 +1743,7 @@
         };
         if (p.priority !== undefined) clone.priority = p.priority;
         await supabaseClient.from('products').insert([clone]);
+        showToast("Article dupliqué !");
       }
       closeMoveModal();
       await loadProducts();
@@ -1487,6 +1762,7 @@
       link.href = URL.createObjectURL(blob);
       link.download = `${currentList.name.replace(/[^a-z0-9-_]/gi, '_')}.csv`;
       link.click();
+      showToast("Export CSV téléchargé !");
     }
 
     function openEditModal(id) {
@@ -1535,6 +1811,7 @@
       }
 
       closeEditModal();
+      showToast("Article mis à jour");
       selectList(list_id);
       await loadAdminNotifications();
     }
@@ -1563,8 +1840,8 @@
       const name = document.getElementById('buyerNameInput').value.trim();
       let qtyToBuy = maxAvailable > 1 ? (parseInt(document.getElementById('buyerQtyInput').value) || 1) : 1;
 
-      if (!name) return alert("Veuillez entrer votre prénom.");
-      if (qtyToBuy < 1 || qtyToBuy > maxAvailable) return alert(`Quantité invalide (1 à ${maxAvailable}).`);
+      if (!name) return showToast("Veuillez entrer votre prénom.", 'warning');
+      if (qtyToBuy < 1 || qtyToBuy > maxAvailable) return showToast(`Quantité invalide (1 à ${maxAvailable}).`, 'warning');
 
       if (!currentUser) localStorage.setItem('guest_buyer_name', name);
 
@@ -1586,13 +1863,14 @@
       }).eq('id', id);
 
       closeBuyModal();
+      showToast("🎁 Cadeau réservé !");
       loadProducts();
     }
 
     async function cancelBought(id, isOwnerForce = false) {
       const product = currentProductsMap[id];
       let boughtList = Array.isArray(product?.bought_by_list) ? [...product.bought_by_list] : [];
-      if (boughtList.length === 0) return alert("Aucune réservation.");
+      if (boughtList.length === 0) return showToast("Aucune réservation.", 'info');
 
       if (isOwnerForce) {
         const summary = boughtList.map((b, idx) => `${idx + 1}. ${b.name} (${b.qty} ex.)`).join('\n');
@@ -1604,7 +1882,7 @@
         const idx = defaultName
           ? boughtList.findIndex(b => b.name.trim().toLowerCase() === defaultName.trim().toLowerCase())
           : -1;
-        if (idx === -1) return alert("Aucune réservation trouvée à votre prénom.");
+        if (idx === -1) return showToast("Aucune réservation trouvée à votre prénom.", 'warning');
         if (!confirm("Annuler votre réservation ?")) return;
         boughtList.splice(idx, 1);
       }
@@ -1616,6 +1894,7 @@
         bought_by_list: boughtList
       }).eq('id', id);
 
+      showToast("Réservation annulée", 'info');
       loadProducts();
       if (currentUser) await loadAdminNotifications();
     }
@@ -1623,6 +1902,7 @@
     async function deleteProduct(id) {
       if (!currentUser || !confirm("Supprimer cet article ?")) return;
       await supabaseClient.from('products').delete().eq('id', id);
+      showToast("Article supprimé", 'info');
       loadProducts();
       await loadAdminNotifications();
     }
@@ -1720,7 +2000,72 @@
       await Promise.all((products || []).map(p => supabaseClient.from('products').update({
         bought_by_list: (p.bought_by_list || []).map(e => ({ ...e, seen: true }))
       }).eq('id', p.id)));
+      showToast("Toutes les notifications sont lues");
     }
+
+    // --- Pull-to-refresh tactile (mobile / iPhone) ---
+    (function initPullToRefresh() {
+      let startY = 0;
+      let pulling = false;
+      let refreshing = false;
+      const threshold = 75;
+      const indicator = document.getElementById('pullToRefreshIndicator');
+      const icon = document.getElementById('ptrIcon');
+      const text = document.getElementById('ptrText');
+
+      if (!indicator) return;
+
+      window.addEventListener('touchstart', (e) => {
+        if (refreshing || window.scrollY > 0 || isQuickAdd) return;
+        startY = e.touches[0].clientY;
+        pulling = true;
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (!pulling || refreshing) return;
+        const dist = e.touches[0].clientY - startY;
+        if (dist > 15 && window.scrollY <= 0) {
+          const clamped = Math.min(dist, 100);
+          indicator.style.transform = `translate(-50%, ${clamped - 60}px)`;
+          if (dist >= threshold) {
+            icon.innerText = '↑';
+            text.innerText = 'Relâcher pour actualiser';
+          } else {
+            icon.innerText = '↓';
+            text.innerText = 'Tirer pour actualiser';
+          }
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchend', async (e) => {
+        if (!pulling || refreshing) return;
+        pulling = false;
+        const dist = e.changedTouches[0].clientY - startY;
+        if (dist >= threshold && window.scrollY <= 0) {
+          refreshing = true;
+          icon.innerText = '↻';
+          icon.classList.add('animate-spin');
+          text.innerText = 'Actualisation...';
+          indicator.style.transform = 'translate(-50%, 10px)';
+
+          try {
+            await loadLists();
+            if (currentUser) await loadAdminNotifications();
+            showToast('Liste actualisée', 'info');
+          } finally {
+            setTimeout(() => {
+              indicator.style.transform = 'translate(-50%, -100%)';
+              icon.classList.remove('animate-spin');
+              icon.innerText = '↓';
+              text.innerText = 'Tirer pour actualiser';
+              refreshing = false;
+            }, 300);
+          }
+        } else {
+          indicator.style.transform = 'translate(-50%, -100%)';
+        }
+      }, { passive: true });
+    })();
   </script>
 </body>
 </html>
