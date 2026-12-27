@@ -9,7 +9,16 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { darkMode: 'class' };
-    // --- Bloquer le zoom par pincement sur iOS Safari ---
+
+    // Bloquer le zoom par pincement et double-tap sur iOS Safari
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    }, { passive: false });
+
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(evt => {
       document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
     });
@@ -24,6 +33,10 @@
     })();
   </script>
   <style>
+    html, body {
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
     @media (max-width: 768px) {
       input, select, textarea {
         font-size: 16px !important;
