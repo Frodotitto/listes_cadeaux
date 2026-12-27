@@ -1,15 +1,27 @@
 {
   "manifest_version": 3,
   "name": "Ajouter à Listes Cadeaux",
-  "version": "1.0",
+  "version": "1.1",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
   "host_permissions": [
     "https://*.supabase.co/*"
   ],
   "action": {
     "default_popup": "popup.html"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://Frodotitto.github.io/*"
+      ],
+      "js": [
+        "sync-session.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }
