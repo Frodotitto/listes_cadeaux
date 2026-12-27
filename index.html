@@ -9,6 +9,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { darkMode: 'class' };
+    // --- Bloquer le zoom par pincement sur iOS Safari ---
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(evt => {
+      document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+    });
   </script>
   <script>
     (function() {
