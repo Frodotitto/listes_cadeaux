@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Listes Cadeaux">
+  <meta name="theme-color" content="#4f46e5">
+  <link rel="manifest" href="manifest.json">
   <title>Listes Cadeaux 🎁</title>
   <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
   <link id="favIcon" rel="icon" type="image/png" href="">
@@ -10,7 +16,6 @@
   <script>
     tailwind.config = { darkMode: 'class' };
 
-    // Bloquer le zoom par pincement et double-tap sur iOS Safari
     document.addEventListener('touchstart', (e) => {
       if (e.touches.length > 1) e.preventDefault();
     }, { passive: false });
@@ -47,7 +52,13 @@
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen p-4 md:p-8 transition-colors duration-200">
 
-  <!-- Conteneur de Toasts (remplace alert()) -->
+  <!-- Bannière de statut hors-ligne / synchronisation -->
+  <div id="connectionBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[110] px-4 py-1.5 rounded-full bg-amber-600 text-white text-xs font-bold shadow-lg flex items-center gap-2">
+    <span id="connectionBannerDot" class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+    <span id="connectionBannerText">Connexion interrompue — mode hors-ligne</span>
+  </div>
+
+  <!-- Conteneur de Toasts -->
   <div id="toastContainer" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"></div>
 
   <!-- Indicateur Pull-to-refresh (mobile) -->
@@ -55,6 +66,42 @@
     <div class="mt-3 px-4 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
       <span id="ptrIcon">↓</span>
       <span id="ptrText">Tirer pour actualiser</span>
+    </div>
+  </div>
+
+  <!-- Modale de confirmation générique (remplace confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/80 dark:bg-black/85 flex items-center justify-center z-[90] p-4 hidden backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-2xl max-w-sm w-full">
+      <h3 id="confirmModalTitle" class="text-base font-bold text-slate-800 dark:text-slate-100 mb-2">Confirmation</h3>
+      <p id="confirmModalMessage" class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line mb-5"></p>
+      <div class="flex gap-2 justify-end">
+        <button type="button" id="confirmModalCancelBtn" class="px-4 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-lg text-xs cursor-pointer">Annuler</button>
+        <button type="button" id="confirmModalOkBtn" class="px-4 py-2 bg-red-600 text-white font-bold rounded-lg text-xs hover:bg-red-700 cursor-pointer">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modale de gestion des réservations par le propriétaire (remplace prompt()) -->
+  <div id="manageBuyersModal" class="fixed inset-0 bg-slate-900/80 dark:bg-black/85 flex items-center justify-center z-[85] p-4 hidden backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-2xl max-w-sm w-full">
+      <div class="flex justify-between items-center mb-3 border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Gérer les réservations</h3>
+        <button type="button" onclick="closeManageBuyersModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 font-bold text-lg cursor-pointer">✕</button>
+      </div>
+      <p id="manageBuyersProductTitle" class="text-xs text-slate-500 dark:text-slate-400 mb-3 line-clamp-2"></p>
+      <div id="manageBuyersList" class="flex flex-col gap-2 max-h-60 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Modale de copie de lien manuelle (fallback) -->
+  <div id="copyLinkModal" class="fixed inset-0 bg-slate-900/80 dark:bg-black/85 flex items-center justify-center z-[85] p-4 hidden backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 rounded-2xl shadow-2xl max-w-sm w-full">
+      <div class="flex justify-between items-center mb-3 border-b border-slate-200 dark:border-slate-800 pb-2">
+        <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">🔗 Lien de partage</h3>
+        <button type="button" onclick="document.getElementById('copyLinkModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600 font-bold text-lg cursor-pointer">✕</button>
+      </div>
+      <input type="text" id="copyLinkInput" readonly class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-xs mb-3">
+      <button type="button" onclick="document.getElementById('copyLinkInput').select();" class="w-full bg-indigo-600 text-white py-2 rounded-lg text-xs font-bold cursor-pointer">Sélectionner le lien</button>
     </div>
   </div>
 
@@ -238,7 +285,7 @@
 
       <div class="flex gap-2 justify-end">
         <button type="button" onclick="closeBuyModal()" class="px-4 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-lg text-sm hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer">Annuler</button>
-        <button type="button" onclick="confirmBuy()" class="px-4 py-2 bg-emerald-600 text-white font-bold rounded-lg text-sm hover:bg-emerald-700 cursor-pointer">🎁 Confirmer</button>
+        <button type="button" id="confirmBuyBtn" onclick="confirmBuy()" class="px-4 py-2 bg-emerald-600 text-white font-bold rounded-lg text-sm hover:bg-emerald-700 cursor-pointer">🎁 Confirmer</button>
       </div>
     </div>
   </div>
@@ -509,7 +556,29 @@
       document.getElementById('favIcon').href = pngDataUrl;
     })();
 
-    // --- Système de Toasts (remplace alert()) ---
+    // --- Statut de connexion / hors-ligne ---
+    function updateConnectionBanner(isOffline, message) {
+      const banner = document.getElementById('connectionBanner');
+      const textEl = document.getElementById('connectionBannerText');
+      if (!banner || !textEl) return;
+      if (isOffline) {
+        textEl.innerText = message || 'Connexion interrompue — mode hors-ligne';
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+    window.addEventListener('offline', () => {
+      updateConnectionBanner(true, 'Connexion interrompue — mode hors-ligne');
+      showToast('Vous êtes hors-ligne', 'warning');
+    });
+    window.addEventListener('online', () => {
+      updateConnectionBanner(false);
+      showToast('Connexion rétablie', 'success');
+      if (currentListId) loadProducts(false);
+    });
+
+    // --- Système de Toasts ---
     function showToast(message, type = 'success') {
       const container = document.getElementById('toastContainer');
       if (!container) return;
@@ -528,6 +597,38 @@
         toast.classList.add('opacity-0', 'translate-y-2');
         setTimeout(() => toast.remove(), 300);
       }, 2800);
+    }
+
+    // --- Modale de confirmation personnalisée (remplace confirm()) ---
+    function confirmAction({ title = 'Confirmation', message = '', confirmText = 'Confirmer', confirmClass = 'bg-red-600 hover:bg-red-700' } = {}) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
+        const titleEl = document.getElementById('confirmModalTitle');
+        const msgEl = document.getElementById('confirmModalMessage');
+        const okBtn = document.getElementById('confirmModalOkBtn');
+        const cancelBtn = document.getElementById('confirmModalCancelBtn');
+
+        titleEl.innerText = title;
+        msgEl.innerText = message;
+        okBtn.innerText = confirmText;
+        okBtn.className = `px-4 py-2 text-white font-bold rounded-lg text-xs cursor-pointer ${confirmClass}`;
+        modal.classList.remove('hidden');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          resolve(result);
+        };
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+      });
+    }
+
+    // --- Initiales pour les badges de co-gestionnaires ---
+    function getInitials(name) {
+      if (!name) return '?';
+      return String(name).trim().split(/\s+/).slice(0, 2).map(p => p[0].toUpperCase()).join('');
     }
 
     // --- Mode Sombre / Clair / Auto ---
@@ -572,7 +673,7 @@
       return String(str || '').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
-    // --- Détection intelligente des doublons (URL normalisée + similarité de titre) ---
+    // --- Détection intelligente des doublons ---
     function normalizeUrl(raw) {
       if (!raw) return '';
       try {
@@ -987,6 +1088,8 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       applyTheme(themeMode);
+      if (!navigator.onLine) updateConnectionBanner(true);
+
       if (typeof window.supabase !== 'undefined' && ACTUAL_URL && ACTUAL_KEY) {
         supabaseClient = window.supabase.createClient(ACTUAL_URL, ACTUAL_KEY);
         supabaseClient.auth.onAuthStateChange((event) => {
@@ -1030,7 +1133,13 @@
             loadAdminNotifications();
           }
         })
-        .subscribe();
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            if (navigator.onLine) updateConnectionBanner(false);
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            updateConnectionBanner(true, 'Synchronisation en temps réel interrompue');
+          }
+        });
     }
 
     async function initApp() {
@@ -1069,7 +1178,11 @@
       if (!supabaseClient) return;
       const { data, error } = await supabaseClient.from('lists').select('*').order('position', { ascending: true });
       if (error) {
-        const { data: fallback } = await supabaseClient.from('lists').select('*').order('id', { ascending: true });
+        const { data: fallback, error: err2 } = await supabaseClient.from('lists').select('*').order('id', { ascending: true });
+        if (err2) {
+          showToast("Erreur de chargement des listes", "error");
+          return;
+        }
         allLists = fallback || [];
       } else {
         allLists = data || [];
@@ -1130,6 +1243,7 @@
         const isSelected = list.id === currentListId;
         const owner = isOwnerOf(list);
         const ownerName = list.owner_id ? (profilesMap[list.owner_id] || '') : '';
+        const coOwners = Array.isArray(list.co_owner_ids) ? list.co_owner_ids : [];
 
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -1167,6 +1281,26 @@
           });
         }
 
+        // Badges d'initiales des co-gestionnaires
+        let coOwnerBadgesHtml = '';
+        if (coOwners.length > 0) {
+          const allMemberNames = coOwners
+            .map(id => profilesMap[id])
+            .filter(Boolean);
+          if (allMemberNames.length > 0) {
+            const titleText = `Co-gestion : ${allMemberNames.join(', ')}`;
+            coOwnerBadgesHtml = `<span class="flex -space-x-1 ml-0.5" title="${escapeAttr(titleText)}">` +
+              allMemberNames.slice(0, 3).map(n =>
+                `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full text-[9px] font-extrabold border ${
+                  isSelected
+                    ? 'bg-white/25 text-white border-indigo-500'
+                    : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border-white dark:border-slate-900'
+                }">${getInitials(n)}</span>`
+              ).join('') +
+              `</span>`;
+          }
+        }
+
         let actionsHtml = `<span onclick="shareOrCopyListLink(event, ${list.id})" title="Partager la liste" class="hover:text-emerald-300 cursor-pointer">🔗</span>`;
         if (owner) {
           actionsHtml += `
@@ -1179,7 +1313,7 @@
           ? `${list.is_archived ? '📦' : '🎁'} ${list.name}${list.hide_status ? ' 🔒' : ''}`
           : `🎁 ${list.name}${ownerName ? ` (${ownerName})` : ''}`;
 
-        btn.innerHTML = `<span>${label}</span>${actionsHtml}`;
+        btn.innerHTML = `<span>${label}</span>${coOwnerBadgesHtml}${actionsHtml}`;
         btn.onclick = () => selectList(list.id);
         container.appendChild(btn);
       });
@@ -1203,7 +1337,7 @@
       await Promise.all(updates);
     }
 
-    // --- Partage natif (navigator.share sur iPhone) + copie presse-papiers ---
+    // --- Partage natif + fallback modale ---
     async function shareOrCopyListLink(e, id) {
       if (e) e.stopPropagation();
       const list = allLists.find(l => l.id === id);
@@ -1223,7 +1357,8 @@
         await navigator.clipboard.writeText(url);
         showToast("🔗 Lien de la liste copié !");
       } catch (err) {
-        prompt("Copiez ce lien :", url);
+        document.getElementById('copyLinkInput').value = url;
+        document.getElementById('copyLinkModal').classList.remove('hidden');
       }
     }
 
@@ -1304,10 +1439,15 @@
         return;
       }
 
-      const { data: products } = await supabaseClient
+      const { data: products, error } = await supabaseClient
         .from('products')
         .select('id, title, price, image_url, list_id, bought_by_list')
         .in('list_id', activeListIds);
+
+      if (error) {
+        listEl.innerHTML = '<p class="text-xs text-red-500 text-center py-8">Erreur de chargement.</p>';
+        return;
+      }
 
       const allowedNames = new Set();
       if (myNameLower) allowedNames.add(myNameLower);
@@ -1383,20 +1523,82 @@
     }
 
     async function cancelReservationFromModal(productId, buyerIndex) {
-      if (!confirm("Annuler cette réservation ?")) return;
-      const { data: prod } = await supabaseClient.from('products').select('bought_by_list, quantity_requested').eq('id', productId).single();
-      if (!prod) return;
+      const ok = await confirmAction({
+        title: 'Annuler la réservation',
+        message: 'Voulez-vous vraiment annuler cette réservation ?',
+        confirmText: 'Oui, annuler'
+      });
+      if (!ok) return;
+
+      const { data: prod, error: fetchErr } = await supabaseClient.from('products').select('bought_by_list, quantity_requested').eq('id', productId).single();
+      if (fetchErr || !prod) return showToast('Erreur réseau', 'error');
       const list = Array.isArray(prod.bought_by_list) ? [...prod.bought_by_list] : [];
       list.splice(buyerIndex, 1);
       const total = list.reduce((s, i) => s + (parseInt(i.qty) || 0), 0);
-      await supabaseClient.from('products').update({
+      const { error } = await supabaseClient.from('products').update({
         is_bought: total >= (prod.quantity_requested || 1),
         bought_by: list.length ? list[list.length - 1].name : null,
         bought_by_list: list
       }).eq('id', productId);
+      if (error) return showToast('Erreur : ' + error.message, 'error');
       showToast("Réservation annulée");
       await openMyReservationsModal();
       loadProducts();
+    }
+
+    // --- Modale de gestion des réservations par le propriétaire ---
+    function openManageBuyersModal(productId) {
+      const product = currentProductsMap[productId];
+      if (!product) return;
+      const boughtList = Array.isArray(product.bought_by_list) ? product.bought_by_list : [];
+      document.getElementById('manageBuyersProductTitle').innerText = product.title || '';
+      const listEl = document.getElementById('manageBuyersList');
+      if (boughtList.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 italic text-center py-4">Aucune réservation.</p>';
+      } else {
+        listEl.innerHTML = boughtList.map((b, idx) => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+            <div>
+              <span class="font-bold text-slate-800 dark:text-slate-100">${escapeAttr(b.name)}</span>
+              <span class="text-slate-500 dark:text-slate-400 ml-1">(${b.qty} ex.)</span>
+            </div>
+            <button type="button" onclick="removeBuyerByOwner(${productId}, ${idx})" class="text-[11px] font-bold text-red-500 hover:underline cursor-pointer">Annuler</button>
+          </div>
+        `).join('');
+      }
+      document.getElementById('manageBuyersModal').classList.remove('hidden');
+    }
+
+    function closeManageBuyersModal() {
+      document.getElementById('manageBuyersModal').classList.add('hidden');
+    }
+
+    async function removeBuyerByOwner(productId, buyerIndex) {
+      const { data: prod, error: fetchErr } = await supabaseClient.from('products').select('bought_by_list, quantity_requested').eq('id', productId).single();
+      if (fetchErr || !prod) return showToast('Erreur réseau', 'error');
+      const boughtList = Array.isArray(prod.bought_by_list) ? [...prod.bought_by_list] : [];
+      if (buyerIndex < 0 || buyerIndex >= boughtList.length) return;
+      const target = boughtList[buyerIndex];
+      const ok = await confirmAction({
+        title: 'Retirer cette réservation',
+        message: `Retirer la réservation de ${target.name} (${target.qty} ex.) ?`,
+        confirmText: 'Retirer'
+      });
+      if (!ok) return;
+
+      boughtList.splice(buyerIndex, 1);
+      const total = boughtList.reduce((s, i) => s + (parseInt(i.qty) || 0), 0);
+      const { error } = await supabaseClient.from('products').update({
+        is_bought: total >= (prod.quantity_requested || 1),
+        bought_by: boughtList.length ? boughtList[boughtList.length - 1].name : null,
+        bought_by_list: boughtList
+      }).eq('id', productId);
+      if (error) return showToast('Erreur : ' + error.message, 'error');
+
+      showToast("Réservation retirée", 'info');
+      await loadProducts();
+      if (currentUser) await loadAdminNotifications();
+      openManageBuyersModal(productId);
     }
 
     function renderCoOwnersCheckboxes(selectedIds = []) {
@@ -1459,16 +1661,18 @@
         const updatedCoOwners = list && list.owner_id !== currentUser.id
           ? Array.from(new Set([...co_owner_ids, currentUser.id]))
           : co_owner_ids;
-        await supabaseClient
+        const { error } = await supabaseClient
           .from('lists')
           .update({ name, hide_status, is_archived, co_owner_ids: updatedCoOwners })
           .eq('id', parseInt(id));
+        if (error) return showToast("Erreur : " + error.message, 'error');
         showToast("Liste mise à jour");
       } else {
-        const { data } = await supabaseClient
+        const { data, error } = await supabaseClient
           .from('lists')
           .insert([{ name, hide_status, is_archived, position: allLists.length, owner_id: currentUser.id, co_owner_ids }])
           .select();
+        if (error) return showToast("Erreur : " + error.message, 'error');
         if (data && data[0]) currentListId = data[0].id;
         showToast("Nouvelle liste créée !");
       }
@@ -1481,8 +1685,14 @@
       e.stopPropagation();
       const list = allLists.find(l => l.id === id);
       if (!supabaseClient || !isOwnerOf(list)) return;
-      if (!confirm("Supprimer cette liste et tous ses articles ?")) return;
-      await supabaseClient.from('lists').delete().eq('id', id);
+      const ok = await confirmAction({
+        title: 'Supprimer la liste',
+        message: `Supprimer « ${list.name} » et tous ses articles ?`,
+        confirmText: 'Supprimer'
+      });
+      if (!ok) return;
+      const { error } = await supabaseClient.from('lists').delete().eq('id', id);
+      if (error) return showToast("Erreur : " + error.message, 'error');
       if (currentListId === id) {
         localStorage.removeItem('active_list_id');
         currentListId = null;
@@ -1541,10 +1751,14 @@
       const quantity_requested = parseInt(document.getElementById('productQuantity').value) || 1;
       if (!title || !url || !list_id) return showToast("Champs obligatoires manquants.", 'warning');
 
-      // Vérification intelligente des doublons (URL normalisée + similarité titre)
       const dup = await findPotentialDuplicate(title, url);
       if (dup) {
-        const proceed = confirm(`⚠️ Doublon potentiel détecté (${dup.reason}) :\n\n« ${dup.title} »\ndans la liste « ${dup.listName} ».\n\nAjouter quand même ?`);
+        const proceed = await confirmAction({
+          title: '⚠️ Doublon potentiel',
+          message: `Raison : ${dup.reason}\n\n« ${dup.title} »\ndans la liste « ${dup.listName} ».\n\nAjouter quand même ?`,
+          confirmText: 'Ajouter quand même',
+          confirmClass: 'bg-amber-600 hover:bg-amber-700'
+        });
         if (!proceed) return;
       }
 
@@ -1613,11 +1827,16 @@
 
       if (showSkeleton) renderSkeletonCards(3);
 
-      const { data: products } = await supabaseClient
+      const { data: products, error } = await supabaseClient
         .from('products')
         .select('*')
         .eq('list_id', currentListId)
         .order('created_at', { ascending: false });
+
+      if (error) {
+        showToast("Impossible de charger les articles", "error");
+        return;
+      }
 
       currentProductsList = products || [];
       currentProductsMap = {};
@@ -1702,12 +1921,20 @@
         const hasMyReservation = !owner && activeBuyerName && boughtList.some(b => (b.name || '').trim().toLowerCase() === activeBuyerName);
 
         const displayPrice = cleanPrice(product.price);
+        const curNum = parseNumericPrice(product.price);
+        const prevNum = parseNumericPrice(product.previous_price);
+        const hasPriceDrop = product.previous_price && Number.isFinite(curNum) && Number.isFinite(prevNum) && curNum < prevNum;
+
         const displayTitle = cleanTitle(product.title);
         const priorityBadge = product.priority === 'high'
           ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-700 px-2 py-0.5 rounded-full">★ Coup de cœur</span>`
           : product.priority === 'low'
             ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-bold bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-700 px-2 py-0.5 rounded-full">💡 Petit budget</span>`
             : '';
+
+        const priceDropBadge = hasPriceDrop
+          ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 px-2 py-0.5 rounded-full">📉 Baisse de prix</span>`
+          : '';
 
         const card = document.createElement('div');
         card.className = `bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col justify-between ${!owner && isFullyBought ? 'opacity-65' : ''}`;
@@ -1737,8 +1964,11 @@
                   ${displayTitle} <span class="inline-block text-xs no-underline">↗</span>
                 </a>
               </h3>
-              <p class="text-lg font-extrabold text-slate-900 dark:text-white mt-2">${displayPrice}</p>
-              ${priorityBadge ? `<div class="flex flex-wrap gap-1 mt-2">${priorityBadge}</div>` : ''}
+              <div class="flex items-baseline gap-2 mt-2">
+                <p class="text-lg font-extrabold text-slate-900 dark:text-white">${displayPrice}</p>
+                ${hasPriceDrop ? `<span class="text-xs text-slate-400 line-through">${cleanPrice(product.previous_price)}</span>` : ''}
+              </div>
+              ${(priorityBadge || priceDropBadge) ? `<div class="flex flex-wrap gap-1 mt-2">${priorityBadge}${priceDropBadge}</div>` : ''}
               ${product.comment ? `<p class="mt-2 text-xs text-slate-600 dark:text-amber-200/90 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-2 rounded-lg italic">💬 ${product.comment}</p>` : ''}
             </div>
           </div>
@@ -1754,7 +1984,7 @@
                   ${totalBought > 0 ? `
                     <div class="text-center text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 font-bold py-2 rounded-lg border border-emerald-200 dark:border-emerald-800 flex flex-col gap-1 px-2">
                       <span>✓ ${buyersDetail}</span>
-                      <button type="button" onclick="cancelBought(${product.id}, true)" class="text-[10px] text-red-500 hover:underline font-normal cursor-pointer">Gérer / Annuler</button>
+                      <button type="button" onclick="openManageBuyersModal(${product.id})" class="text-[10px] text-red-500 hover:underline font-normal cursor-pointer">Gérer / Annuler</button>
                     </div>
                   ` : ''}
                   ${!isFullyBought ? `
@@ -1804,7 +2034,8 @@
       if (!p || !targetListId) return;
       if (isMove) {
         if (targetListId === p.list_id) return closeMoveModal();
-        await supabaseClient.from('products').update({ list_id: targetListId }).eq('id', id);
+        const { error } = await supabaseClient.from('products').update({ list_id: targetListId }).eq('id', id);
+        if (error) return showToast("Erreur : " + error.message, 'error');
         showToast("Article déplacé !");
       } else {
         const clone = {
@@ -1820,7 +2051,8 @@
           bought_by_list: []
         };
         if (p.priority !== undefined) clone.priority = p.priority;
-        await supabaseClient.from('products').insert([clone]);
+        const { error } = await supabaseClient.from('products').insert([clone]);
+        if (error) return showToast("Erreur : " + error.message, 'error');
         showToast("Article dupliqué !");
       }
       closeMoveModal();
@@ -1869,9 +2101,14 @@
       const boughtList = Array.isArray(product?.bought_by_list) ? product.bought_by_list : [];
       const totalBought = boughtList.reduce((sum, item) => sum + (parseInt(item.qty) || 0), 0);
 
+      const newPrice = cleanPrice(document.getElementById('editProductPrice').value.trim());
+      const oldPrice = product?.price || '';
+      const oldNum = parseNumericPrice(oldPrice);
+      const newNum = parseNumericPrice(newPrice);
+
       const payload = {
         title: document.getElementById('editProductTitle').value.trim(),
-        price: cleanPrice(document.getElementById('editProductPrice').value.trim()),
+        price: newPrice,
         store_name: document.getElementById('editProductStore').value.trim(),
         url: document.getElementById('editProductUrl').value.trim(),
         image_url: document.getElementById('editProductImage').value.trim(),
@@ -1882,11 +2119,18 @@
         is_bought: totalBought >= quantity_requested
       };
 
-      let { error } = await supabaseClient.from('products').update(payload).eq('id', id);
-      if (error && /priority/i.test(error.message)) {
-        delete payload.priority;
-        await supabaseClient.from('products').update(payload).eq('id', id);
+      // Conserve l'ancien prix si le tarif a changé
+      if (Number.isFinite(oldNum) && Number.isFinite(newNum) && newNum !== oldNum) {
+        payload.previous_price = oldPrice;
       }
+
+      let { error } = await supabaseClient.from('products').update(payload).eq('id', id);
+      if (error && (/priority/i.test(error.message) || /previous_price/i.test(error.message))) {
+        if (/priority/i.test(error.message)) delete payload.priority;
+        if (/previous_price/i.test(error.message)) delete payload.previous_price;
+        ({ error } = await supabaseClient.from('products').update(payload).eq('id', id));
+      }
+      if (error) return showToast("Erreur : " + error.message, 'error');
 
       closeEditModal();
       showToast("Article mis à jour");
@@ -1912,65 +2156,111 @@
     }
     function closeBuyModal() { document.getElementById('buyModal').classList.add('hidden'); }
 
+    // --- Réservation avec double-vérification anti-concurrence ---
     async function confirmBuy() {
+      const btn = document.getElementById('confirmBuyBtn');
       const id = document.getElementById('buyProductId').value;
       const maxAvailable = parseInt(document.getElementById('buyMaxQty').value) || 1;
       const name = document.getElementById('buyerNameInput').value.trim();
       let qtyToBuy = maxAvailable > 1 ? (parseInt(document.getElementById('buyerQtyInput').value) || 1) : 1;
 
       if (!name) return showToast("Veuillez entrer votre prénom.", 'warning');
-      if (qtyToBuy < 1 || qtyToBuy > maxAvailable) return showToast(`Quantité invalide (1 à ${maxAvailable}).`, 'warning');
+      if (qtyToBuy < 1) return showToast("Quantité invalide.", 'warning');
 
-      if (!currentUser) localStorage.setItem('guest_buyer_name', name);
+      btn.disabled = true;
+      btn.classList.add('opacity-60');
 
-      const product = currentProductsMap[id];
-      const existingList = Array.isArray(product.bought_by_list) ? [...product.bought_by_list] : [];
-      existingList.push({
-        user_id: currentUser ? currentUser.id : null,
-        name,
-        qty: qtyToBuy,
-        date: new Date().toISOString(),
-        seen: false
-      });
+      try {
+        // Relecture fraîche en base avant l'écriture
+        const { data: fresh, error: fetchErr } = await supabaseClient
+          .from('products')
+          .select('bought_by_list, quantity_requested')
+          .eq('id', id)
+          .single();
 
-      const total = existingList.reduce((s, i) => s + (parseInt(i.qty) || 0), 0);
-      await supabaseClient.from('products').update({
-        is_bought: total >= (product.quantity_requested || 1),
-        bought_by: name,
-        bought_by_list: existingList
-      }).eq('id', id);
+        if (fetchErr || !fresh) {
+          showToast("Impossible de vérifier la disponibilité. Réessayez.", 'error');
+          return;
+        }
 
-      closeBuyModal();
-      showToast("🎁 Cadeau réservé !");
-      loadProducts();
+        const requested = fresh.quantity_requested || 1;
+        const existingList = Array.isArray(fresh.bought_by_list) ? [...fresh.bought_by_list] : [];
+        const alreadyBought = existingList.reduce((s, i) => s + (parseInt(i.qty) || 0), 0);
+        const remaining = Math.max(0, requested - alreadyBought);
+
+        if (remaining === 0) {
+          closeBuyModal();
+          showToast("Désolé, cet article vient tout juste d'être réservé !", 'warning');
+          loadProducts();
+          return;
+        }
+
+        if (qtyToBuy > remaining) {
+          showToast(`Il ne reste plus que ${remaining} exemplaire(s) disponible(s).`, 'warning');
+          document.getElementById('buyMaxQty').value = remaining;
+          document.getElementById('buyerQtyInput').max = remaining;
+          document.getElementById('buyerQtyInput').value = remaining;
+          return;
+        }
+
+        if (!currentUser) localStorage.setItem('guest_buyer_name', name);
+
+        existingList.push({
+          user_id: currentUser ? currentUser.id : null,
+          name,
+          qty: qtyToBuy,
+          date: new Date().toISOString(),
+          seen: false
+        });
+
+        const total = existingList.reduce((s, i) => s + (parseInt(i.qty) || 0), 0);
+        const { error: updateErr } = await supabaseClient.from('products').update({
+          is_bought: total >= requested,
+          bought_by: name,
+          bought_by_list: existingList
+        }).eq('id', id);
+
+        if (updateErr) {
+          showToast("Erreur lors de la réservation : " + updateErr.message, 'error');
+          return;
+        }
+
+        closeBuyModal();
+        showToast("🎁 Cadeau réservé !");
+        loadProducts();
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60');
+      }
     }
 
-    async function cancelBought(id, isOwnerForce = false) {
+    async function cancelBought(id) {
       const product = currentProductsMap[id];
-      let boughtList = Array.isArray(product?.bought_by_list) ? [...product.bought_by_list] : [];
-      if (boughtList.length === 0) return showToast("Aucune réservation.", 'info');
+      const defaultName = currentProfile?.display_name || getSavedGuestName() || '';
+      if (!defaultName) return showToast("Aucune réservation trouvée à votre prénom.", 'warning');
 
-      if (isOwnerForce) {
-        const summary = boughtList.map((b, idx) => `${idx + 1}. ${b.name} (${b.qty} ex.)`).join('\n');
-        const choice = parseInt(prompt(`Numéro à annuler :\n\n${summary}`)) - 1;
-        if (isNaN(choice) || choice < 0 || choice >= boughtList.length) return;
-        boughtList.splice(choice, 1);
-      } else {
-        const defaultName = currentProfile?.display_name || getSavedGuestName() || '';
-        const idx = defaultName
-          ? boughtList.findIndex(b => b.name.trim().toLowerCase() === defaultName.trim().toLowerCase())
-          : -1;
-        if (idx === -1) return showToast("Aucune réservation trouvée à votre prénom.", 'warning');
-        if (!confirm("Annuler votre réservation ?")) return;
-        boughtList.splice(idx, 1);
-      }
+      const { data: fresh, error: fetchErr } = await supabaseClient.from('products').select('bought_by_list, quantity_requested').eq('id', id).single();
+      if (fetchErr || !fresh) return showToast("Erreur réseau.", 'error');
 
+      let boughtList = Array.isArray(fresh.bought_by_list) ? [...fresh.bought_by_list] : [];
+      const idx = boughtList.findIndex(b => (b.name || '').trim().toLowerCase() === defaultName.trim().toLowerCase());
+      if (idx === -1) return showToast("Aucune réservation trouvée à votre prénom.", 'warning');
+
+      const ok = await confirmAction({
+        title: 'Annuler ma réservation',
+        message: 'Voulez-vous vraiment annuler votre réservation pour cet article ?',
+        confirmText: 'Oui, annuler'
+      });
+      if (!ok) return;
+
+      boughtList.splice(idx, 1);
       const total = boughtList.reduce((s, i) => s + (parseInt(i.qty) || 0), 0);
-      await supabaseClient.from('products').update({
-        is_bought: total >= (product.quantity_requested || 1),
+      const { error } = await supabaseClient.from('products').update({
+        is_bought: total >= (fresh.quantity_requested || 1),
         bought_by: boughtList.length ? boughtList[boughtList.length - 1].name : null,
         bought_by_list: boughtList
       }).eq('id', id);
+      if (error) return showToast("Erreur : " + error.message, 'error');
 
       showToast("Réservation annulée", 'info');
       loadProducts();
@@ -1978,8 +2268,16 @@
     }
 
     async function deleteProduct(id) {
-      if (!currentUser || !confirm("Supprimer cet article ?")) return;
-      await supabaseClient.from('products').delete().eq('id', id);
+      if (!currentUser) return;
+      const product = currentProductsMap[id];
+      const ok = await confirmAction({
+        title: 'Supprimer l\'article',
+        message: `Supprimer « ${cleanTitle(product?.title || 'cet article', 50)} » ?`,
+        confirmText: 'Supprimer'
+      });
+      if (!ok) return;
+      const { error } = await supabaseClient.from('products').delete().eq('id', id);
+      if (error) return showToast("Erreur : " + error.message, 'error');
       showToast("Article supprimé", 'info');
       loadProducts();
       await loadAdminNotifications();
