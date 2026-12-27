@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <title>Listes Cadeaux 🎁</title>
   <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="">
   <link id="favIcon" rel="icon" type="image/png" href="">
@@ -19,6 +19,13 @@
       }
     })();
   </script>
+  <style>
+    @media (max-width: 768px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+  </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen p-4 md:p-8 transition-colors duration-200">
@@ -51,33 +58,35 @@
         <button type="button" id="tabSignupBtn" onclick="switchAuthTab('signup')" class="flex-1 py-2 rounded-lg text-slate-500 dark:text-slate-400 cursor-pointer transition">Créer un compte</button>
       </div>
 
-      <div id="signupNameGroup" class="mb-3 hidden">
-        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Votre prénom (affiché sur vos listes)</label>
-        <input type="text" id="authNameInput" placeholder="ex: Frédéric, Adeline..." class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
-      </div>
+      <form id="authForm" onsubmit="event.preventDefault(); handleAuthSubmit();" autocomplete="on">
+        <div id="signupNameGroup" class="mb-3 hidden">
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Votre prénom (affiché sur vos listes)</label>
+          <input type="text" id="authNameInput" name="name" autocomplete="name" placeholder="ex: Frédéric, Adeline..." class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-base md:text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+        </div>
 
-      <div class="mb-3">
-        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Email</label>
-        <input type="email" id="authEmailInput" placeholder="prenom@exemple.fr" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
-      </div>
+        <div class="mb-3">
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Email</label>
+          <input type="email" id="authEmailInput" name="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" placeholder="prenom@exemple.fr" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-base md:text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+        </div>
 
-      <div id="authPassGroup" class="mb-2 relative">
-        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Mot de passe</label>
-        <input type="password" id="authPassInput" placeholder="••••••••" class="w-full p-2.5 pr-10 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key === 'Enter') handleAuthSubmit()">
-        <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-8 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
-          <span id="togglePasswordIcon">👁️</span>
+        <div id="authPassGroup" class="mb-2 relative">
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Mot de passe</label>
+          <input type="password" id="authPassInput" name="password" autocomplete="current-password" placeholder="••••••••" class="w-full p-2.5 pr-10 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-base md:text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+          <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-8 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+            <span id="togglePasswordIcon">👁️</span>
+          </button>
+        </div>
+
+        <div id="forgotPassRow" class="flex justify-end mb-4">
+          <button type="button" onclick="handleForgotPassword()" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline font-medium cursor-pointer">
+            Mot de passe oublié ?
+          </button>
+        </div>
+
+        <button type="submit" id="authSubmitBtn" class="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-bold hover:bg-indigo-700 transition cursor-pointer text-sm">
+          Se connecter
         </button>
-      </div>
-
-      <div id="forgotPassRow" class="flex justify-end mb-4">
-        <button type="button" onclick="handleForgotPassword()" class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline font-medium cursor-pointer">
-          Mot de passe oublié ?
-        </button>
-      </div>
-
-      <button type="button" id="authSubmitBtn" onclick="handleAuthSubmit()" class="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-bold hover:bg-indigo-700 transition cursor-pointer text-sm">
-        Se connecter
-      </button>
+      </form>
 
       <p id="authError" class="text-red-500 dark:text-red-400 text-xs mt-2.5 text-center hidden"></p>
       <p id="authSuccess" class="text-emerald-600 dark:text-emerald-400 text-xs mt-2.5 text-center hidden"></p>
@@ -95,7 +104,7 @@
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Mot de passe invité :</label>
         <div class="flex gap-2">
           <div class="relative flex-1">
-            <input type="password" id="guestPassInput" placeholder="••••••••" class="w-full p-2 pr-9 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key === 'Enter') verifyGuestPassword()">
+            <input type="password" id="guestPassInput" placeholder="••••••••" class="w-full p-2 pr-9 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-lg text-base md:text-sm focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key === 'Enter') verifyGuestPassword()">
             <button type="button" onclick="toggleGuestPasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer" title="Afficher / masquer le mot de passe">
               <span id="toggleGuestPasswordIcon">👁️</span>
             </button>
@@ -131,7 +140,7 @@
     <div class="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 p-6 rounded-2xl shadow-2xl max-w-sm w-full relative z-10">
       <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2">🔑 Nouveau mot de passe</h3>
       <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Choisissez un nouveau mot de passe (8 caractères minimum).</p>
-      <input type="password" id="newPasswordInput" placeholder="Nouveau mot de passe" class="w-full p-2.5 mb-3 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+      <input type="password" id="newPasswordInput" placeholder="Nouveau mot de passe" class="w-full p-2.5 mb-3 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-base md:text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
       <p id="resetPassError" class="text-red-500 text-xs mb-3 hidden"></p>
       <button type="button" onclick="submitNewPassword()" class="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-bold hover:bg-indigo-700 cursor-pointer text-sm">
         Enregistrer le mot de passe
@@ -148,7 +157,7 @@
       </div>
       <div class="mb-5">
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Prénom affiché :</label>
-        <input type="text" id="editProfileNameInput" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key === 'Enter') saveProfileName()">
+        <input type="text" id="editProfileNameInput" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-base md:text-sm focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key === 'Enter') saveProfileName()">
       </div>
       <div class="flex gap-2 justify-end">
         <button type="button" onclick="closeProfileModal()" class="px-4 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-lg text-sm cursor-pointer">Annuler</button>
@@ -168,7 +177,7 @@
       <p id="moveProductTitle" class="text-xs text-slate-500 dark:text-slate-400 mb-3 line-clamp-2"></p>
       <div class="mb-5">
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Liste de destination :</label>
-        <select id="moveTargetListSelect" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm outline-none"></select>
+        <select id="moveTargetListSelect" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-base md:text-sm outline-none"></select>
       </div>
       <div class="flex gap-2 justify-end">
         <button type="button" onclick="executeMoveProduct(false)" class="px-3.5 py-2 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold rounded-lg text-xs hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer">📋 Dupliquer</button>
@@ -202,12 +211,12 @@
 
       <div class="mb-4">
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Votre prénom :</label>
-        <input type="text" id="buyerNameInput" placeholder="ex: Adeline, Martin..." class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key === 'Enter') confirmBuy()">
+        <input type="text" id="buyerNameInput" placeholder="ex: Adeline, Martin..." class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-base md:text-sm focus:ring-2 focus:ring-indigo-500 outline-none" onkeydown="if(event.key === 'Enter') confirmBuy()">
       </div>
 
       <div class="mb-6" id="buyQtyContainer">
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1" id="buyQtyLabel">Quantité à offrir :</label>
-        <input type="number" id="buyerQtyInput" min="1" value="1" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+        <input type="number" id="buyerQtyInput" min="1" value="1" class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-base md:text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
       </div>
 
       <div class="flex gap-2 justify-end">
@@ -228,7 +237,7 @@
       <input type="hidden" id="editListId">
       <div class="mb-4">
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nom de la liste :</label>
-        <input type="text" id="listNameInput" placeholder="ex: Noël, Anniversaire Léo..." class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+        <input type="text" id="listNameInput" placeholder="ex: Noël, Anniversaire Léo..." class="w-full p-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl text-base md:text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
       </div>
 
       <div class="mb-3 bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -276,23 +285,23 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Titre :</label>
-          <input type="text" id="editProductTitle" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+          <input type="text" id="editProductTitle" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Prix :</label>
-          <input type="text" id="editProductPrice" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+          <input type="text" id="editProductPrice" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Marchand :</label>
-          <input type="text" id="editProductStore" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+          <input type="text" id="editProductStore" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Quantité souhaitée :</label>
-          <input type="number" id="editProductQuantity" min="1" value="1" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+          <input type="number" id="editProductQuantity" min="1" value="1" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Priorité :</label>
-          <select id="editProductPriority" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+          <select id="editProductPriority" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
             <option value="normal">Normal</option>
             <option value="high">★ Coup de cœur</option>
             <option value="low">💡 Petit budget</option>
@@ -300,23 +309,23 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Liste :</label>
-          <select id="editProductListSelect" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm"></select>
+          <select id="editProductListSelect" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm"></select>
         </div>
       </div>
 
       <div class="mb-3">
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">URL de l'article :</label>
-        <input type="url" id="editProductUrl" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+        <input type="url" id="editProductUrl" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
       </div>
 
       <div class="mb-3">
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">URL de l'image :</label>
-        <input type="url" id="editProductImage" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+        <input type="url" id="editProductImage" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
       </div>
 
       <div class="mb-4">
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Commentaire :</label>
-        <textarea id="editProductComment" rows="2" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm"></textarea>
+        <textarea id="editProductComment" rows="2" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm"></textarea>
       </div>
 
       <div class="flex gap-2 justify-end">
@@ -377,12 +386,12 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Liste destination :</label>
-          <select id="formListSelect" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
+          <select id="formListSelect" class="w-full p-2 border border-slate-300 dark:border-slate-700 rounded-lg text-base md:text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white"></select>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">URL du produit :</label>
           <div class="flex gap-2">
-            <input type="url" id="productUrl" placeholder="https://..." class="flex-1 p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+            <input type="url" id="productUrl" placeholder="https://..." class="flex-1 p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
             <button type="button" onclick="autoFillFromUrl()" class="bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 px-3 py-2 rounded-lg text-xs font-bold hover:bg-indigo-200 dark:hover:bg-indigo-900 cursor-pointer">🔍 Détecter</button>
           </div>
         </div>
@@ -390,17 +399,17 @@
       <p id="fetchStatus" class="text-xs text-indigo-600 dark:text-indigo-400 mb-3 h-4"></p>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-        <input type="text" id="productTitle" placeholder="Titre du produit" class="p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm md:col-span-2">
+        <input type="text" id="productTitle" placeholder="Titre du produit" class="p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm md:col-span-2">
         <div>
           <label class="block text-[10px] font-semibold text-slate-400 mb-0.5">Quantité :</label>
-          <input type="number" id="productQuantity" min="1" value="1" placeholder="Qté" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+          <input type="number" id="productQuantity" min="1" value="1" placeholder="Qté" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
         </div>
-        <input type="text" id="productPrice" placeholder="Prix (ex: 49.99 €)" class="p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
-        <input type="text" id="productStore" placeholder="Marchand (ex: Fnac)" class="p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
-        <input type="url" id="productImage" placeholder="URL de l'image" class="p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+        <input type="text" id="productPrice" placeholder="Prix (ex: 49.99 €)" class="p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
+        <input type="text" id="productStore" placeholder="Marchand (ex: Fnac)" class="p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
+        <input type="url" id="productImage" placeholder="URL de l'image" class="p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
         <div>
           <label class="block text-[10px] font-semibold text-slate-400 mb-0.5">Priorité :</label>
-          <select id="productPriority" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm">
+          <select id="productPriority" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm">
             <option value="normal">Normal</option>
             <option value="high">★ Coup de cœur</option>
             <option value="low">💡 Petit budget</option>
@@ -410,7 +419,7 @@
 
       <div class="mb-4">
         <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Commentaire / Remarques :</label>
-        <textarea id="productComment" rows="2" placeholder="Ex: Prendre la couleur bleue en taille L" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+        <textarea id="productComment" rows="2" placeholder="Ex: Prendre la couleur bleue en taille L" class="w-full p-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg text-base md:text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
       </div>
 
       <button type="button" onclick="saveProduct()" class="w-full mt-2 bg-emerald-600 text-white py-2.5 rounded-lg font-bold hover:bg-emerald-700 text-sm cursor-pointer">💾 Enregistrer dans la liste</button>
@@ -732,6 +741,7 @@
       const isSignup = tab === 'signup';
       document.getElementById('signupNameGroup').classList.toggle('hidden', !isSignup);
       document.getElementById('forgotPassRow').classList.toggle('hidden', isSignup);
+      document.getElementById('authPassInput').setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
       document.getElementById('authSubmitBtn').innerText = isSignup ? "Créer mon compte" : "Se connecter";
 
       document.getElementById('tabLoginBtn').className = !isSignup
