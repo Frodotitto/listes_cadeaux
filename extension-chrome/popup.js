@@ -21,18 +21,21 @@ function clearSession() {
 }
 
 async function getValidSession() {
-  const session = getStoredSession();
+  const fromChrome = await new Promise((resolve) => {
+    chrome.storage.local.get([STORAGE_SESSION_KEY], (res) => resolve(res[STORAGE_SESSION_KEY] || null));
+  });
+
+  const session = fromChrome || getStoredSession();
   if (!session || !session.access_token || !session.user?.id) return null;
 
-  // Vérifie si le token expire dans moins de 60 secondes
   const nowSec = Math.floor(Date.now() / 1000);
   if (session.expires_at && session.expires_at - nowSec > 60) {
     return session;
   }
 
-  // Tente un rafraîchissement via refresh_token
   if (!session.refresh_token) {
     clearSession();
+    chrome.storage.local.remove(STORAGE_SESSION_KEY);
     return null;
   }
 
@@ -48,6 +51,7 @@ async function getValidSession() {
 
     if (!res.ok) {
       clearSession();
+      chrome.storage.local.remove(STORAGE_SESSION_KEY);
       return null;
     }
 
@@ -59,6 +63,7 @@ async function getValidSession() {
       user: data.user
     };
     saveSession(updated);
+    chrome.storage.local.set({ [STORAGE_SESSION_KEY]: updated });
     return updated;
   } catch {
     return null;
